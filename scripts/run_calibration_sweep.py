@@ -141,11 +141,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=200,
         help="Episode horizon length.",
     )
-    parser.add_argument("--learning_rate", type=float, default=1e-3)
+    parser.add_argument("--learning_rate", type=float, default=5e-4)
     parser.add_argument("--discounting", type=float, default=0.99)
-    parser.add_argument("--entropy_cost", type=float, default=2e-2)
+    parser.add_argument("--entropy_cost", type=float, default=1e-2)
     parser.add_argument("--batch_size", type=int, default=512)
-    parser.add_argument("--num_minibatches", type=int, default=16)
+    parser.add_argument("--num_minibatches", type=int, default=8)
+    parser.add_argument("--max_grad_norm", type=float, default=1.0)
     parser.add_argument(
         "--num_evals",
         type=int,
@@ -232,6 +233,8 @@ def _run_job_subprocess(args: argparse.Namespace, task_name: str, seed: int, run
         str(args.discounting),
         "--entropy_cost",
         str(args.entropy_cost),
+        "--max_grad_norm",
+        str(args.max_grad_norm),
         "--seed",
         str(seed),
         "--output_dir",
@@ -337,6 +340,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                         num_minibatches=args.num_minibatches,
                         discounting=args.discounting,
                         entropy_cost=args.entropy_cost,
+                        max_grad_norm=(None if args.max_grad_norm <= 0.0 else args.max_grad_norm),
                         seed=seed,
                         output_dir=str(run_dir),
                         impl=args.impl,

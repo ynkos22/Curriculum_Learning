@@ -20,13 +20,14 @@ from curriculum_learning.tasks import TASK_METADATA, TASK_REGISTRY
 
 class TestPhase1Pipeline(unittest.TestCase):
     def test_all_four_pilot_tasks_registered(self):
-        expected = {"PushCubeShort", "PickPlaceCube6DoF", "OpenDrawer", "StackTwoCubes"}
+        expected = {"PushCubeShort", "PickPlaceCube6DoF", "OpenDrawer", "SortTwoCubes", "StackTwoCubes"}
         self.assertTrue(expected.issubset(set(TASK_REGISTRY.keys())))
         for name in expected:
             self.assertIn(name, TASK_METADATA)
             meta = TASK_METADATA[name]
             self.assertIn("skill_family", meta)
             self.assertIn("num_entities", meta)
+        self.assertEqual(TASK_METADATA["SortTwoCubes"]["num_entities"], 2)
         self.assertEqual(TASK_METADATA["StackTwoCubes"]["num_entities"], 2)
 
     def test_calibration_summary_and_early_stop_imputation(self):
@@ -123,7 +124,7 @@ class TestPhase1Pipeline(unittest.TestCase):
         import mujoco
         from curriculum_learning.tasks import make_task
 
-        for name in ("OpenDrawer", "PickPlaceCube6DoF", "StackTwoCubes"):
+        for name in ("OpenDrawer", "PickPlaceCube6DoF", "SortTwoCubes", "StackTwoCubes"):
             env = make_task(name, impl="jax")
             m = env.mj_model
             for cname in ("link4_col", "link5_col", "link6_col", "link7_col", "hand_capsule"):

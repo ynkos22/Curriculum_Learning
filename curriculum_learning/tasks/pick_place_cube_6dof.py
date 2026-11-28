@@ -40,7 +40,8 @@ class PickPlaceCube6DoFConfig:
     goal_y_range: Tuple[float, float] = (-0.15, 0.15)
     goal_z_range: Tuple[float, float] = (0.15, 0.35)
     goal_roll_pitch_limit: float = float(np.pi / 4.0)
-    goal_yaw_limit: float = float(np.pi)
+    spawn_yaw_limit: float = float(np.pi / 2.0)
+    goal_yaw_limit: float = float(np.pi / 2.0)
     action_scale: float = 0.04
     impl: str = "auto"
     naconmax: int = 24 * 1024
@@ -117,7 +118,7 @@ class PickPlaceCube6DoF(MethodACustomPandaEnv):
             rng_sy, (), minval=cfg.spawn_y_range[0], maxval=cfg.spawn_y_range[1]
         )
         spawn_yaw = jax.random.uniform(
-            rng_syaw, (), minval=-np.pi, maxval=np.pi
+            rng_syaw, (), minval=-cfg.spawn_yaw_limit, maxval=cfg.spawn_yaw_limit
         )
         obj_pos = jnp.array([spawn_x, spawn_y, cfg.spawn_z], dtype=jnp.float32)
         obj_quat = yaw_to_quat(spawn_yaw)

@@ -11,12 +11,14 @@ from curriculum_learning.tasks.custom_panda_base import (
 from curriculum_learning.tasks.open_drawer import OpenDrawer
 from curriculum_learning.tasks.pick_place_cube_6dof import PickPlaceCube6DoF
 from curriculum_learning.tasks.push_cube_short import PushCubeShort
+from curriculum_learning.tasks.sort_two_cubes import SortTwoCubes
 from curriculum_learning.tasks.stack_two_cubes import StackTwoCubes
 
 TASK_REGISTRY: Dict[str, type] = {
     "PushCubeShort": PushCubeShort,
     "PickPlaceCube6DoF": PickPlaceCube6DoF,
     "OpenDrawer": OpenDrawer,
+    "SortTwoCubes": SortTwoCubes,
     "StackTwoCubes": StackTwoCubes,
 }
 
@@ -48,6 +50,15 @@ TASK_METADATA: Dict[str, Dict[str, Any]] = {
         "stars": "★★★",
         "description": "Grasp an articulated cabinet drawer handle and pull it open along -x to a randomized target.",
     },
+    "SortTwoCubes": {
+        "task_id": 39,
+        "task_name": "SortTwoCubes",
+        "skill_family": "multi_object_compositional",
+        "num_entities": 2,
+        "est_difficulty": 3,
+        "stars": "★★★",
+        "description": "Move box_a (green) to Pad A and box_b (blue) to Pad B on the table.",
+    },
     "StackTwoCubes": {
         "task_id": 42,
         "task_name": "StackTwoCubes",
@@ -73,6 +84,7 @@ __all__ = [
     "OpenDrawer",
     "PickPlaceCube6DoF",
     "PushCubeShort",
+    "SortTwoCubes",
     "StackTwoCubes",
     "TASK_METADATA",
     "TASK_REGISTRY",

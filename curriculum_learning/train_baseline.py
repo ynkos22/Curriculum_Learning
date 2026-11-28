@@ -419,13 +419,14 @@ def train_baseline(
     num_envs: int = 512,
     episode_length: int = 200,
     num_evals: int = 20,
-    learning_rate: float = 1e-3,
+    learning_rate: float = 5e-4,
     batch_size: int = 512,
-    num_minibatches: int = 16,
+    num_minibatches: int = 8,
     num_updates_per_batch: int = 8,
     unroll_length: int = 10,
     discounting: float = 0.99,
-    entropy_cost: float = 2e-2,
+    entropy_cost: float = 1e-2,
+    max_grad_norm: Optional[float] = 1.0,
     seed: int = 0,
     output_dir: Optional[str] = None,
     impl: str = "auto",
@@ -478,6 +479,7 @@ def train_baseline(
                 "episode_length": int(episode_length),
                 "num_evals": int(num_evals),
                 "learning_rate": float(learning_rate),
+                "max_grad_norm": float(max_grad_norm) if max_grad_norm is not None else None,
                 "batch_size": int(batch_size),
                 "num_minibatches": int(num_minibatches),
                 "num_updates_per_batch": int(num_updates_per_batch),
@@ -589,6 +591,7 @@ def train_baseline(
             discounting=discounting,
             learning_rate=learning_rate,
             entropy_cost=entropy_cost,
+            max_grad_norm=max_grad_norm,
             num_envs=num_envs,
             batch_size=batch_size,
             network_factory=network_factory,
@@ -725,13 +728,14 @@ def main() -> None:
     parser.add_argument("--num_envs", type=int, default=512)
     parser.add_argument("--episode_length", type=int, default=200)
     parser.add_argument("--num_evals", type=int, default=20)
-    parser.add_argument("--learning_rate", type=float, default=1e-3)
+    parser.add_argument("--learning_rate", type=float, default=5e-4)
     parser.add_argument("--batch_size", type=int, default=512)
-    parser.add_argument("--num_minibatches", type=int, default=16)
+    parser.add_argument("--num_minibatches", type=int, default=8)
     parser.add_argument("--num_updates_per_batch", type=int, default=8)
     parser.add_argument("--unroll_length", type=int, default=10)
     parser.add_argument("--discounting", type=float, default=0.99)
-    parser.add_argument("--entropy_cost", type=float, default=2e-2)
+    parser.add_argument("--entropy_cost", type=float, default=1e-2)
+    parser.add_argument("--max_grad_norm", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output_dir", type=str, default=None)
     parser.add_argument("--phase_dir", type=str, default=None)
@@ -765,6 +769,7 @@ def main() -> None:
         unroll_length=args.unroll_length,
         discounting=args.discounting,
         entropy_cost=args.entropy_cost,
+        max_grad_norm=(None if args.max_grad_norm <= 0.0 else args.max_grad_norm),
         seed=args.seed,
         output_dir=output_dir,
         impl=args.impl,
