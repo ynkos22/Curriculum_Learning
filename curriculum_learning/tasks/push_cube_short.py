@@ -39,7 +39,7 @@ except Exception:  # pragma: no cover - optional base class for isinstance check
 class PushCubeShortConfig:
     """Task geometry/spawn configuration (reward stays strictly frozen)."""
 
-    episode_length: int = 150
+    episode_length: int = 200
     spawn_x_range: Tuple[float, float] = (0.45, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.05, 0.05)
     push_distance: float = 0.10  # 10 cm straight ahead (+x)

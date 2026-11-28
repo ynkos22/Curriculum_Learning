@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import gc
+import os
+import subprocess
 import sys
 import time
 import traceback
@@ -124,21 +126,26 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--budget_steps",
         type=int,
-        default=10_000_000,
+        default=20_000_000,
         help="Total environment steps budget per (task, seed) run.",
     )
     parser.add_argument(
         "--num_envs",
         type=int,
-        default=1024,
-        help="Number of parallel PPO environments.",
+        default=512,
+        help="Number of parallel PPO environments (512 for T4, 1024 for L4, 2048 for A100).",
     )
     parser.add_argument(
         "--episode_length",
         type=int,
-        default=150,
+        default=200,
         help="Episode horizon length.",
     )
+    parser.add_argument("--learning_rate", type=float, default=1e-3)
+    parser.add_argument("--discounting", type=float, default=0.99)
+    parser.add_argument("--entropy_cost", type=float, default=2e-2)
+    parser.add_argument("--batch_size", type=int, default=512)
+    parser.add_argument("--num_minibatches", type=int, default=16)
     parser.add_argument(
         "--num_evals",
         type=int,
@@ -191,7 +198,73 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Re-run even if summary.json already exists.",
     )
+    parser.add_argument(
+        "--no_isolate",
+        action="store_true",
+        help="Run all jobs in-process instead of spawning a fresh subprocess per job (not recommended on 15 GB T4).",
+    )
     return parser
+
+
+def _run_job_subprocess(args: argparse.Namespace, task_name: str, seed: int, run_dir: Path) -> None:
+    """Run one (task, seed) job in a fresh Python subprocess so CUDA/Warp VRAM resets to 0 MB."""
+    cmd = [
+        sys.executable,
+        "-m",
+        "curriculum_learning.train_baseline",
+        "--task",
+        task_name,
+        "--num_timesteps",
+        str(args.budget_steps),
+        "--num_envs",
+        str(args.num_envs),
+        "--episode_length",
+        str(args.episode_length),
+        "--num_evals",
+        str(args.num_evals),
+        "--learning_rate",
+        str(args.learning_rate),
+        "--batch_size",
+        str(args.batch_size),
+        "--num_minibatches",
+        str(args.num_minibatches),
+        "--discounting",
+        str(args.discounting),
+        "--entropy_cost",
+        str(args.entropy_cost),
+        "--seed",
+        str(seed),
+        "--output_dir",
+        str(run_dir),
+        "--phase_dir",
+        str(args.runs_dir),
+        "--impl",
+        str(args.impl),
+        "--eval_num_episodes",
+        str(args.eval_num_episodes),
+        "--sustained_steps",
+        str(args.sustained_steps),
+        "--early_stop_threshold",
+        str(args.early_stop_threshold),
+        "--early_stop_consecutive",
+        str(args.early_stop_consecutive),
+    ]
+    if args.jax_cache_dir:
+        cmd.extend(["--jax_cache_dir", str(args.jax_cache_dir)])
+    if args.render_seed0 and seed == 0:
+        cmd.append("--save_video")
+
+    env = os.environ.copy()
+    env.setdefault("MUJOCO_GL", "egl")
+    env.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+    existing_pp = env.get("PYTHONPATH", "")
+    root_str = str(_PROJECT_ROOT)
+    if root_str not in existing_pp.split(os.pathsep):
+        env["PYTHONPATH"] = f"{root_str}{os.pathsep}{existing_pp}" if existing_pp else root_str
+
+    proc = subprocess.run(cmd, env=env, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Subprocess exited with code {proc.returncode}")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -250,23 +323,31 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
             job_start = time.time()
             try:
-                train_baseline(
-                    task_name=task_name,
-                    num_timesteps=args.budget_steps,
-                    num_envs=args.num_envs,
-                    episode_length=args.episode_length,
-                    num_evals=args.num_evals,
-                    seed=seed,
-                    output_dir=str(run_dir),
-                    impl=args.impl,
-                    eval_num_episodes=args.eval_num_episodes,
-                    sustained_steps=args.sustained_steps,
-                    early_stop_threshold=early_stop_threshold,
-                    early_stop_consecutive=args.early_stop_consecutive,
-                    jax_cache_dir=args.jax_cache_dir,
-                    save_video=bool(args.render_seed0 and seed == 0),
-                    phase_dir=str(runs_dir),
-                )
+                if not args.no_isolate:
+                    _run_job_subprocess(args, task_name, seed, run_dir)
+                else:
+                    train_baseline(
+                        task_name=task_name,
+                        num_timesteps=args.budget_steps,
+                        num_envs=args.num_envs,
+                        episode_length=args.episode_length,
+                        num_evals=args.num_evals,
+                        learning_rate=args.learning_rate,
+                        batch_size=args.batch_size,
+                        num_minibatches=args.num_minibatches,
+                        discounting=args.discounting,
+                        entropy_cost=args.entropy_cost,
+                        seed=seed,
+                        output_dir=str(run_dir),
+                        impl=args.impl,
+                        eval_num_episodes=args.eval_num_episodes,
+                        sustained_steps=args.sustained_steps,
+                        early_stop_threshold=early_stop_threshold,
+                        early_stop_consecutive=args.early_stop_consecutive,
+                        jax_cache_dir=args.jax_cache_dir,
+                        save_video=bool(args.render_seed0 and seed == 0),
+                        phase_dir=str(runs_dir),
+                    )
                 completed_count += 1
                 ran_any_seed_for_task = True
                 elapsed_job = time.time() - job_start

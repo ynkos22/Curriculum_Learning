@@ -25,11 +25,11 @@ $$r_t = \alpha \Big(1 - \tanh\big(k_{\text{reach}} \cdot \min_{i \in \mathcal{U}
 
 | Frozen Constant | Value | Role |
 |---|---:|---|
-| $\alpha$ | `0.25` | Gripper reach toward nearest unsolved entity ($\mathcal{U}$) |
-| $\beta$ | `0.75` | Mean keypoint progress across all $M$ active entities |
+| $\alpha$ | `0.10` | Gripper reach toward nearest unsolved entity ($\mathcal{U}$); 9:1 ratio vs. $\beta$ prevents $M \ge 2$ hover local optima |
+| $\beta$ | `0.90` | Mean keypoint progress across all $M$ active entities |
 | $\gamma$ | `0.005` | Mean squared action regularization |
 | $k_{\text{reach}}$ | `5.0` | Reach shaping steepness ($\text{m}^{-1}$) |
-| $k_{\text{kp}}$ | `8.0` | Keypoint distance shaping steepness ($\text{m}^{-1}$) |
+| $k_{\text{kp}}$ | `5.0` | Keypoint distance shaping steepness ($\text{m}^{-1}$; smooth non-saturating gradient 0–40 cm) |
 | $\epsilon$ (`success_tol`) | `0.03 m` | Uniform binary success threshold across all 50 tasks |
 | `keypoint_scale` | `0.04 m` | Unifies 3D position + 3D orientation in meters |
 | `max_entities` | `3` | Fixed slot budget ($M \in \{1, 2, 3\}$) |
@@ -49,8 +49,9 @@ Every task outputs an identical **155-dimensional** float32 vector so one policy
 ### 1.4 Fixed Baseline RL Algorithm (Phase 1 Calibration)
 * **Algorithm:** Brax PPO with observation normalization (`normalize_observations=True`).
 * **Architecture:** Policy MLP `(256, 256, 256)`, Value MLP `(256, 256, 256)`.
-* **Fixed Pilot Hyperparameters:** `learning_rate=3e-4`, `entropy_cost=1e-2`, `discounting=0.97`, `batch_size=512`, `num_minibatches=8`, `num_updates_per_batch=8`, `unroll_length=10`, `episode_length=150`.
-* *(Frozen after the 3-task hard-pilot validation—never tuned per task.)*
+* **Fixed Calibrated Hyperparameters (v2, post-pilot):** `learning_rate=1e-3`, `entropy_cost=2e-2`, `discounting=0.99`, `batch_size=512`, `num_minibatches=16`, `num_updates_per_batch=8`, `unroll_length=10`, `episode_length=200` (4.0 s), `budget_steps=20_000_000`.
+* **Physics & Memory Controls:** Non-self-colliding arm capsules (`link4`–`link7`, `contype=0, conaffinity=3`) + `hand_capsule` on all tasks; subprocess isolation per `(task, seed)` in `run_calibration_sweep.py` to prevent Warp/XLA CUDA mempool accumulation across 50 tasks.
+* *(Frozen across all 50 tasks—never tuned per task.)*
 
 ---
 
@@ -96,4 +97,5 @@ Produces high-DPI `.png` + vector `.pdf` charts (`fig1_difficulty_spectrum`, `fi
 | 2026-11-27 | Selected Franka Emika Panda in MuJoCo MJX (`playground<1.0`) + Brax PPO for GPU-parallel meta-learning on Colab Pro. | Pinned `playground<1.0` & `mujoco<4.0` (v1.1+ moved to `reaf`/`mujoco-warp`); added JAX ≥ 0.11 `device_put_replicated` shim for Brax 0.14.2. |
 | 2026-11-27 | Locked Method A (Multi-Entity Keypoint Average) as a strictly controlled reward function and drafted 50-task bank across 7 skill families ([TASKS.md](../TASKS.md)). | Eliminates per-task reward shaping confounds while natively supporting $M \in \{1, 2, 3\}$ multi-stage tasks. |
 | 2026-11-27 | First baseline validation on Task #1 (`PushCubeShort`, T4 GPU, `impl="jax"`, 5M steps). | Learned cleanly and visually solved push task in rendered rollout video. |
-| 2026-11-27 | Implemented Phase 1 calibration logger, sharded sweep runner, and 3 diverse hard pilot tasks (`OpenDrawer`, `PickPlaceCube6DoF`, `StackTwoCubes`). | Ready for Colab Pro L4/A100 `impl="warp"` pilot run (`notebooks/02_hard_tasks_pilot.ipynb`) to verify fixed PPO hyperparameters on hard tasks. |
+| 2026-11-27 | Implemented Phase 1 calibration logger, sharded sweep runner, and 3 diverse hard pilot tasks (`OpenDrawer`, `PickPlaceCube6DoF`, `StackTwoCubes`). | Ran Pilot v1 on Colab T4 with `impl="warp"` (~72k env steps/sec, ~4 min per 10M steps — 40×–50× faster than `impl="jax"`). |
+| 2026-11-27 | Audited Pilot v1 videos & curves (`OpenDrawer`: 96.9% but arm ghosted through thin `mjx_cabinet` plate; `PickPlaceCube6DoF`: `kp=3.29 cm`, 35.9% still climbing at 10M; `StackTwoCubes`: froze at `ee=3.26 cm` hover local optimum; OOM on Task 3 at `NUM_ENVS=1024`). | Applied 4 global pre-50-task fixes (Pilot v2): (1) added `link4`–`link7` collision capsules (`contype=0, conaffinity=3`) + solid enclosed tabletop `OpenDrawer`; (2) updated frozen Method A to `alpha=0.10, beta=0.90, k_kp=5.0`; (3) aligned PPO defaults with DeepMind Panda config (`lr=1e-3, entropy=2e-2, gamma=0.99, H=200, B=20M`); (4) reduced `naconmax` to `24*1024` + added per-job subprocess VRAM isolation. |

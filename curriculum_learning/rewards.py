@@ -33,11 +33,11 @@ NUM_KEYPOINTS = 4       # Origin + 3 orthogonal axis tips
 class MethodARewardConfig:
     """Strictly frozen reward constants shared across all 50 tasks."""
 
-    alpha: float = 0.25         # Reach weight toward nearest unsolved entity
-    beta: float = 0.75          # Mean keypoint progress weight across M entities
+    alpha: float = 0.10         # Reach weight toward nearest unsolved entity (9:1 vs beta prevents M>=2 hover trap)
+    beta: float = 0.90          # Mean keypoint progress weight across M entities
     gamma: float = 0.005        # Mean L2 action penalty weight
     k_reach: float = 5.0        # Reach tanh steepness (1/m)
-    k_kp: float = 8.0           # Keypoint distance tanh steepness (1/m)
+    k_kp: float = 5.0           # Keypoint distance tanh steepness (1/m; smooth gradient 0-40 cm)
     success_tol: float = 0.03   # Uniform binary success threshold (3 cm)
     keypoint_scale: float = 0.04  # Local orthogonal axis offset (4 cm)
     max_entities: int = 3       # Fixed entity slot budget (M in {1, 2, 3})

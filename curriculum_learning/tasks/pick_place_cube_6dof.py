@@ -32,19 +32,19 @@ from curriculum_learning.tasks.custom_panda_base import (
 class PickPlaceCube6DoFConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 150
+    episode_length: int = 200
     spawn_x_range: Tuple[float, float] = (0.40, 0.58)
     spawn_y_range: Tuple[float, float] = (-0.15, 0.15)
     spawn_z: float = 0.03
     goal_x_range: Tuple[float, float] = (0.40, 0.58)
     goal_y_range: Tuple[float, float] = (-0.15, 0.15)
     goal_z_range: Tuple[float, float] = (0.15, 0.35)
-    goal_roll_pitch_limit: float = float(np.pi / 3.0)
+    goal_roll_pitch_limit: float = float(np.pi / 4.0)
     goal_yaw_limit: float = float(np.pi)
     action_scale: float = 0.04
     impl: str = "auto"
-    naconmax: int = 24 * 2048
-    naccdmax: int = 24 * 2048
+    naconmax: int = 24 * 1024
+    naccdmax: int = 24 * 1024
     njmax: int = 128
 
 

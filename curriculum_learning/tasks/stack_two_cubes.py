@@ -63,7 +63,7 @@ STACK_TWO_CUBES_XML = """\
 class StackTwoCubesConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 150
+    episode_length: int = 200
     box_a_center: Tuple[float, float] = (0.48, -0.09)
     box_b_center: Tuple[float, float] = (0.48, 0.09)
     spawn_jitter_xy: Tuple[float, float] = (0.04, 0.03)
@@ -72,7 +72,7 @@ class StackTwoCubesConfig:
     cube_half_height: float = 0.03
     action_scale: float = 0.04
     impl: str = "auto"
-    naconmax: int = 12 * 8192
+    naconmax: int = 24 * 1024
     njmax: int = 128
 
 

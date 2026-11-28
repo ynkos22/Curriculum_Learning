@@ -415,17 +415,17 @@ def _extract_task_metadata(task_name: str, env: Any) -> Tuple[str, int]:
 
 def train_baseline(
     task_name: str = "PushCubeShort",
-    num_timesteps: int = 5_000_000,
-    num_envs: int = 1024,
-    episode_length: int = 150,
+    num_timesteps: int = 20_000_000,
+    num_envs: int = 512,
+    episode_length: int = 200,
     num_evals: int = 20,
-    learning_rate: float = 3e-4,
+    learning_rate: float = 1e-3,
     batch_size: int = 512,
-    num_minibatches: int = 8,
+    num_minibatches: int = 16,
     num_updates_per_batch: int = 8,
     unroll_length: int = 10,
-    discounting: float = 0.97,
-    entropy_cost: float = 1e-2,
+    discounting: float = 0.99,
+    entropy_cost: float = 2e-2,
     seed: int = 0,
     output_dir: Optional[str] = None,
     impl: str = "auto",
@@ -721,12 +721,17 @@ def train_baseline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train baseline PPO on a Method A task.")
     parser.add_argument("--task", type=str, default="PushCubeShort")
-    parser.add_argument("--num_timesteps", type=int, default=5_000_000)
-    parser.add_argument("--num_envs", type=int, default=1024)
-    parser.add_argument("--episode_length", type=int, default=150)
+    parser.add_argument("--num_timesteps", type=int, default=20_000_000)
+    parser.add_argument("--num_envs", type=int, default=512)
+    parser.add_argument("--episode_length", type=int, default=200)
     parser.add_argument("--num_evals", type=int, default=20)
-    parser.add_argument("--learning_rate", type=float, default=3e-4)
+    parser.add_argument("--learning_rate", type=float, default=1e-3)
     parser.add_argument("--batch_size", type=int, default=512)
+    parser.add_argument("--num_minibatches", type=int, default=16)
+    parser.add_argument("--num_updates_per_batch", type=int, default=8)
+    parser.add_argument("--unroll_length", type=int, default=10)
+    parser.add_argument("--discounting", type=float, default=0.99)
+    parser.add_argument("--entropy_cost", type=float, default=2e-2)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output_dir", type=str, default=None)
     parser.add_argument("--phase_dir", type=str, default=None)
@@ -755,6 +760,11 @@ def main() -> None:
         num_evals=args.num_evals,
         learning_rate=args.learning_rate,
         batch_size=args.batch_size,
+        num_minibatches=args.num_minibatches,
+        num_updates_per_batch=args.num_updates_per_batch,
+        unroll_length=args.unroll_length,
+        discounting=args.discounting,
+        entropy_cost=args.entropy_cost,
         seed=args.seed,
         output_dir=output_dir,
         impl=args.impl,
