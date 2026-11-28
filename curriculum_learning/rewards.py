@@ -33,10 +33,10 @@ NUM_KEYPOINTS = 4       # Origin + 3 orthogonal axis tips
 class MethodARewardConfig:
     """Strictly frozen reward constants shared across all 50 tasks."""
 
-    alpha: float = 0.15         # Banked reach weight across M entities (5.7:1 vs beta; cliff-free on M>=2)
+    alpha: float = 0.15         # Undiluted banked reach weight per entity (cliff-free on M>=2)
     beta: float = 0.85          # Mean keypoint progress weight across M entities
-    gamma: float = 0.005        # Mean L2 action penalty weight
-    k_reach: float = 5.0        # Reach tanh steepness (1/m)
+    gamma: float = 0.0005       # Mild L2 action regularization (small enough not to block 30 cm traversal)
+    k_reach: float = 2.0        # Reach tanh steepness (1/m; stays unsaturated across 30-50 cm table)
     k_kp: float = 5.0           # Keypoint distance tanh steepness (1/m; smooth gradient 0-40 cm)
     success_tol: float = 0.03   # Uniform binary success threshold (3 cm)
     keypoint_scale: float = 0.04  # Local orthogonal axis offset (4 cm)
@@ -173,7 +173,7 @@ def compute_method_a_reward(
     active_reach = xp.where(
         any_unsolved, 1.0 - xp.tanh(cfg.k_reach * min_ee_dist), 0.0
     )
-    reach_reward = cfg.alpha * ((num_solved + active_reach) / num_active)
+    reach_reward = cfg.alpha * (num_solved + active_reach)
 
     # 3. Mean keypoint progress across all M active entities
     per_entity_goal = (1.0 - xp.tanh(cfg.k_kp * kp_dists)) * mask

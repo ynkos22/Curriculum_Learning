@@ -162,6 +162,28 @@ class TestMethodARewardAndObs(unittest.TestCase):
                 f"M={num_entities}: moving to unsolved Entity 1 did not increase reward!",
             )
 
+            # Even a 1.5 cm first step from 30 cm away with non-zero action must beat staying frozen (no action-penalty moat)
+            ee_step_1 = np.array([0.015, 0.0, 0.02], dtype=np.float32)
+            pos0 = np.array([0.020, 0.0, 0.0], dtype=np.float32)
+            pos1 = np.array([0.320, 0.0, 0.0], dtype=np.float32)
+            pos2 = np.array([0.0, 0.350, 0.0], dtype=np.float32)
+            grasp = np.stack([pos0, pos1, pos2], axis=0)
+            obj_kp = np.stack(
+                [pose_to_keypoints(pos0, eye), pose_to_keypoints(pos1, eye), pose_to_keypoints(pos2, eye)],
+                axis=0,
+            )
+            r_frozen, _ = compute_method_a_reward(
+                ee_near_0, grasp, obj_kp, goal_kp, mask, np.zeros((PANDA_ACTION_DIM,), dtype=np.float32)
+            )
+            r_first_step, _ = compute_method_a_reward(
+                ee_step_1, grasp, obj_kp, goal_kp, mask, np.full((PANDA_ACTION_DIM,), 0.5, dtype=np.float32)
+            )
+            self.assertGreater(
+                float(r_first_step),
+                float(r_frozen),
+                f"M={num_entities}: first 1.5 cm step toward Entity 1 lost to action penalty!",
+            )
+
     def test_unified_obs_shape_and_zero_masking(self):
         mask = np.array([1.0, 0.0, 0.0], dtype=np.float32)
         obs = build_unified_obs(

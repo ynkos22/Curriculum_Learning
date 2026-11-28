@@ -168,5 +168,20 @@ This document records every technical, physical, and algorithmic issue discovere
 
 ---
 
+### Issue 12 — Long-Range Reach Saturation & Action-Penalty Moat on $M \ge 2$ (`SortTwoCubes`, Pilot v5)
+* **Category:** Controlled Reward Gradient Scaling (`rewards.py`)
+* **Symptom (from Drive `phase1_pilot_v5`):**
+  * **`PickPlaceCube6DoF`** jumped to **`78.1%` peak / `64.6%` final (`D_auc = 0.541`, `T_50 = 14.9M`, `solvable = True`)**, validating the Pilot v5 PPO cadence (`lr=4e-4, updates=6, unroll=10, ent=5e-3`).
+  * **`SortTwoCubes`** cleanly solved Cube 1 (green) by `t = 25%` (`ee` jumped from `6 cm → 24–26 cm` at step 12M, confirming the reach target switched to untouched Cube 2), yet still froze on Cube 1 through 41.5M (`rew = 110.3, kp = 18.49 cm`).
+* **Root Cause (Calculus Proof):**
+  * At `d = 0.29 m` (Pad A to untouched Cube 2), `tanh(5.0 * 0.29) = 0.898` was **90% saturated** (`sech² = 0.19`) AND diluted by `1 / M = 0.5`.
+  * Moving 1 cm toward Cube 2 yielded only `+0.00073/step` reach gain, while `gamma = 0.005` imposed `-0.00250/step` action penalty — net **`-0.00177/step`**, making staying frozen (`action = 0`) at Cube 1 a strict local maximum!
+* **Global Fix Applied (Pilot v6 — `rewards.py`):**
+  1. Lowered `k_reach` from `5.0 → 2.0` (`sech²` at 29 cm jumps `0.19 → 0.72`, ~4× steeper across the whole table).
+  2. Removed `1 / M` dilution on banked reach: `reach_reward = alpha * (num_solved + active_reach)` (full `0.15` uphill slope for every entity on $M = 1, 2, 3$, still 100% cliff-free).
+  3. Lowered `gamma` from `0.005 → 0.0005` so the very first 1.5 cm step toward Cube 2 at 30 cm away yields `+0.00324` vs `-0.00015` (**21× uphill**, verified by unit test in `tests/test_method_a.py`).
+
+---
+
 ## Versioning Rule for Clean Experiment Data
 **Never mix runs from different reward/physics/hyperparameter versions (e.g., Pilot v1 and Pilot v2) in the same `phase1_calibration/` directory**, even under different seeds (`seed_0` vs `seed_1`), because `rebuild_phase1_tables()` averages all `seed_*` folders per task into `task_rankings.csv`. Always isolate each protocol version in its own folder (e.g., `phase1_pilot_v1/`, `phase1_pilot_v2/`, and finally `phase1_calibration_final/`).

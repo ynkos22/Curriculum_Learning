@@ -21,14 +21,14 @@ Each task exposes $M \in \{1, 2, 3\}$ active target entities (free objects and/o
 
 $$d_{\text{kp}}(X_i, G_i) = \frac{1}{4}\sum_{k=1}^{4}\|X_{i,k} - G_{i,k}\|_2$$
 
-$$r_t = \frac{\alpha}{M}\Big(N_{\text{solved}} + \mathbb{I}[N_{\text{solved}} < M]\cdot\max_{i \in \mathcal{U}}\big(1 - \tanh(k_{\text{reach}} \|p_{\text{ee}} - p_i\|_2)\big)\Big) + \frac{\beta}{M}\sum_{i=1}^{M}\Big(1 - \tanh\big(k_{\text{kp}} \cdot d_{\text{kp}}(X_i, G_i)\big)\Big) - \gamma \cdot \frac{1}{A}\|a_t\|_2^2$$
+$$r_t = \alpha\Big(N_{\text{solved}} + \mathbb{I}[N_{\text{solved}} < M]\cdot\max_{i \in \mathcal{U}}\big(1 - \tanh(k_{\text{reach}}\|p_{\text{ee}} - p_i\|_2)\big)\Big) + \frac{\beta}{M}\sum_{i=1}^{M}\Big(1 - \tanh\big(k_{\text{kp}} \cdot d_{\text{kp}}(X_i, G_i)\big)\Big) - \gamma \cdot \frac{1}{A}\|a_t\|_2^2$$
 
 | Frozen Constant | Value | Role |
 |---|---:|---|
-| $\alpha$ | `0.15` | Banked multi-entity reach toward nearest unsolved entity ($\mathcal{U}$); solved entities permanently bank `1.0` so crossing $\epsilon$ has zero reward cliff |
-| $\beta$ | `0.85` | Mean keypoint progress across all $M$ active entities (5.7:1 goal-to-reach ratio per entity across $M \in \{1, 2, 3\}$) |
-| $\gamma$ | `0.005` | Mean squared action regularization |
-| $k_{\text{reach}}$ | `5.0` | Reach shaping steepness ($\text{m}^{-1}$) |
+| $\alpha$ | `0.15` | Undiluted banked multi-entity reach toward nearest unsolved entity ($\mathcal{U}$); solved entities bank `1.0` with zero cliff and full reach slope for $M \in \{1, 2, 3\}$ |
+| $\beta$ | `0.85` | Mean keypoint progress across all $M$ active entities |
+| $\gamma$ | `0.0005` | Mild mean squared action regularization (small enough not to create a long-range reach moat) |
+| $k_{\text{reach}}$ | `2.0` | Reach shaping steepness ($\text{m}^{-1}$; stays unsaturated across the full 30–50 cm table) |
 | $k_{\text{kp}}$ | `5.0` | Keypoint distance shaping steepness ($\text{m}^{-1}$; smooth non-saturating gradient 0–40 cm) |
 | $\epsilon$ (`success_tol`) | `0.03 m` | Uniform binary success threshold across all 50 tasks |
 | `keypoint_scale` | `0.04 m` | Unifies 3D position + 3D orientation in meters |

@@ -179,11 +179,13 @@ class TestPhase1Pipeline(unittest.TestCase):
             self.assertEqual(env._naconmax, 49152)
             self.assertEqual(env._naccdmax, 49152)
 
-        # Verify frozen Pilot v5 PPO, Method A & video rendering defaults
+        # Verify frozen Pilot v6 PPO, Method A & video rendering defaults
         from curriculum_learning.rewards import METHOD_A_CONFIG
 
         self.assertAlmostEqual(METHOD_A_CONFIG.alpha, 0.15)
         self.assertAlmostEqual(METHOD_A_CONFIG.beta, 0.85)
+        self.assertAlmostEqual(METHOD_A_CONFIG.k_reach, 2.0)
+        self.assertAlmostEqual(METHOD_A_CONFIG.gamma, 0.0005)
         sig = inspect.signature(train_baseline)
         self.assertEqual(sig.parameters["num_timesteps"].default, 40_000_000)
         self.assertEqual(sig.parameters["num_evals"].default, 40)

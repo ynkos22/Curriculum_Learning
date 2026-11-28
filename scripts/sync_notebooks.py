@@ -1,4 +1,10 @@
-"""Sync embedded curriculum_learning files into Colab notebooks (01 & 02)."""
+"""Sync embedded curriculum_learning files into Colab notebooks (01, 02 & 03).
+
+- 01_baseline_push_cube_short.ipynb : single-task smoke notebook (cells 1-2 refreshed).
+- 02_hard_tasks_pilot.ipynb         : Pilot v5 (3 hard pilot tasks).
+- 03_phase1_50task_sweep.ipynb      : Phase 1 calibration of ALL registered tasks (50),
+                                      sharded across parallel Colab tabs (SHARD="i/4").
+"""
 
 from __future__ import annotations
 
@@ -21,12 +27,26 @@ FILES_TO_BUNDLE = [
     "curriculum_learning/tasks/open_drawer.py",
     "curriculum_learning/tasks/sort_two_cubes.py",
     "curriculum_learning/tasks/stack_two_cubes.py",
+    # Tasks #2-#50 (7 skill-family modules, each exporting FAMILY_TASKS / FAMILY_METADATA)
+    "curriculum_learning/tasks/family_push_roll.py",
+    "curriculum_learning/tasks/family_reorient.py",
+    "curriculum_learning/tasks/family_pick_place.py",
+    "curriculum_learning/tasks/family_precision.py",
+    "curriculum_learning/tasks/family_articulated.py",
+    "curriculum_learning/tasks/family_multi_object.py",
+    "curriculum_learning/tasks/family_multi_stage.py",
     "scripts/run_calibration_sweep.py",
     "scripts/generate_report_assets.py",
 ]
 
 
 def main() -> None:
+    missing = [rel for rel in FILES_TO_BUNDLE if not (REPO / rel).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Cannot sync notebooks; bundled files are missing (the Colab bootstrap would "
+            f"ship a broken package): {missing}"
+        )
     bundle = {rel: (REPO / rel).read_text(encoding="utf-8") for rel in FILES_TO_BUNDLE}
 
     cell1_install = '''# 1. Configure EGL headless rendering BEFORE importing mujoco, verify GPU, and install MJX packages
@@ -113,25 +133,23 @@ if str(REPO_DIR) not in sys.path:
     nb1["cells"][2]["source"] = make_cell2("phase1_calibration").splitlines(keepends=True)
     nb1_path.write_text(json.dumps(nb1, indent=1) + "\n", encoding="utf-8")
 
-    # ---- Build Notebook 02 (Pilot v5: banked cliff-free Method A reach, balanced 40M PPO, safe 2048-env cap) ----
+    # ---- Build Notebook 02 (Pilot v6: unsaturated undiluted banked reach for M>=2 tasks) ----
     nb2_cells = [
         {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "# Hard-Task Hyperparameter Pilot v5 (Method A, Phase 1)\n",
+                "# Hard-Task Hyperparameter Pilot v6 (Method A, Phase 1)\n",
                 "\n",
-                "Validates our **Pilot v5 fixes** before scaling to all 50 tasks (`OpenDrawer` already reached 100.0% / 0.10 cm cleanly in Pilot v2):\n",
-                "- **Cliff-free banked Method A reach (`rewards.py`):** Each solved entity permanently banks `1.0` in the reach numerator (`alpha=0.15, beta=0.85`), eliminating the `-0.084/step` reward cliff that caused both `SortTwoCubes` and `StackTwoCubes` to freeze on Cube 1 after `t = 25%`.\n",
-                "- **Balanced fixed PPO cadence:** `lr=4e-4, entropy=5e-3, num_updates_per_batch=6, unroll_length=10, max_grad_norm=1.0, batch_size=512, num_minibatches=8, gamma=0.99, H=200, B=40M` (~4× faster optimization than Pilot v4's under-updated schedule while staying stable) + `best_params.pkl`.\n",
-                "- **A100/L4 memory-safe throughput:** Caps `NUM_ENVS=2048` on L4 & A100 (`512` on T4) to avoid `4096`-world multi-object crashes, with `max_contact_points=32`, `iterations=12/16`, Warp `warn_overflow=0`, and `320×240` stride-2 (`25 fps`) videos (~22 s/task).\n",
+                "Validates our **Pilot v6 Method A reach gradient fix** on the two multi-object ($M=2$) pilot tasks (`OpenDrawer` already hit `100.0%` in v2 and `PickPlaceCube6DoF` hit `78.1%` peak / `solvable=True` in v5):\n",
+                "- **Unsaturated, undiluted banked Method A reach (`rewards.py`):** `k_reach=2.0` (4× steeper at 30 cm), `gamma=0.0005`, and `reach_reward = alpha * (num_solved + active_reach)` (undiluted by `1/M`). Eliminates the action-penalty local-maximum moat that froze `SortTwoCubes` at `ee=25 cm` after solving Cube 1.\n",
+                "- **Frozen PPO config:** `lr=4e-4, entropy=5e-3, num_updates_per_batch=6, unroll_length=10, max_grad_norm=1.0, batch_size=512, num_minibatches=8, gamma=0.99, H=200, B=40M`, `NUM_ENVS=2048` on L4/A100 (`512` on T4), `best_params.pkl`, `320×240` stride-2 videos.\n",
                 "\n",
-                "Pilot tasks (all using strictly frozen Method A):\n",
-                "1. **`PickPlaceCube6DoF`** (Task #16, `★★★★`, $M=1$) — Wide-workspace 3D pick + reachable 6-DoF orientation.\n",
-                "2. **`SortTwoCubes`** (Task #39, `★★★`, $M=2$) — Multi-object tabletop sorting under Method A.\n",
-                "3. **`StackTwoCubes`** (Task #42, `★★★★`, $M=2$) — Multi-object vertical stacking under Method A.\n",
+                "Pilot tasks:\n",
+                "1. **`SortTwoCubes`** (Task #39, `★★★`, $M=2$) — Multi-object tabletop sorting.\n",
+                "2. **`StackTwoCubes`** (Task #42, `★★★★`, $M=2$) — Multi-object vertical stacking.\n",
                 "\n",
-                "Saves into `phase1_pilot_v5/` on Google Drive so Pilot v1–v4 logs remain untouched for comparison."
+                "Saves into `phase1_pilot_v6/` on Google Drive so Pilot v1–v5 logs remain untouched for comparison."
             ],
         },
         {
@@ -146,7 +164,7 @@ if str(REPO_DIR) not in sys.path:
             "execution_count": None,
             "metadata": {},
             "outputs": [],
-            "source": make_cell2("phase1_pilot_v5").splitlines(keepends=True),
+            "source": make_cell2("phase1_pilot_v6").splitlines(keepends=True),
         },
         {
             "cell_type": "code",
@@ -185,7 +203,7 @@ if str(REPO_DIR) not in sys.path:
             "metadata": {},
             "outputs": [],
             "source": [
-                "# 4. Run the Hard-Task Pilot v5 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
+                "# 4. Run the Hard-Task Pilot v6 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
                 "import subprocess\n",
                 "import sys\n",
                 "\n",
@@ -203,7 +221,7 @@ if str(REPO_DIR) not in sys.path:
                 "    except Exception:\n",
                 "        return 512\n",
                 "\n",
-                "PILOT_TASKS = [\"PickPlaceCube6DoF\", \"SortTwoCubes\", \"StackTwoCubes\"]\n",
+                "PILOT_TASKS = [\"SortTwoCubes\", \"StackTwoCubes\"]\n",
                 "NUM_ENVS = _pick_num_envs()\n",
                 "BUDGET_STEPS = 40_000_000\n",
                 "EPISODE_LENGTH = 200\n",
@@ -276,7 +294,7 @@ if str(REPO_DIR) not in sys.path:
                 "    axes[0].plot(df[\"step\"] / 1e6, df[\"episode_success_rate\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "    axes[1].plot(df[\"step\"] / 1e6, df[\"mean_final_kp_dist_m\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "\n",
-                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v5\")\n",
+                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v6\")\n",
                 "axes[0].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[0].set_ylabel(\"Success Rate (%)\")\n",
                 "axes[0].set_ylim(-5, 105)\n",
@@ -284,7 +302,7 @@ if str(REPO_DIR) not in sys.path:
                 "axes[0].legend()\n",
                 "axes[0].grid(True, alpha=0.3)\n",
                 "\n",
-                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v5\")\n",
+                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v6\")\n",
                 "axes[1].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[1].set_ylabel(\"Keypoint Error (cm)\")\n",
                 "axes[1].axhline(3.0, color=\"red\", linestyle=\"--\", alpha=0.7, label=\"Success tol (3 cm)\")\n",
@@ -340,8 +358,230 @@ if str(REPO_DIR) not in sys.path:
     nb2_path = REPO / "notebooks" / "02_hard_tasks_pilot.ipynb"
     nb2_path.write_text(json.dumps(nb2, indent=1) + "\n", encoding="utf-8")
 
+    # ---- Build Notebook 03 (Phase 1: all-50-task calibration sweep, sharded) ----
+    nb3 = build_notebook_03(cell1_install, make_cell2("phase1_calibration_final"))
+    nb3_path = REPO / "notebooks" / "03_phase1_50task_sweep.ipynb"
+    nb3_path.write_text(json.dumps(nb3, indent=1) + "\n", encoding="utf-8")
+
     compile(make_cell2("phase1_pilot_v5"), "<cell2>", "exec")
-    print("Synced 01_baseline_push_cube_short.ipynb and updated 02_hard_tasks_pilot.ipynb (Pilot v5).")
+    compile(make_cell2("phase1_calibration_final"), "<cell2_nb3>", "exec")
+    for cell in nb3["cells"][3:]:
+        if cell["cell_type"] == "code":
+            compile("".join(cell["source"]), "<nb3_cell>", "exec")
+    print(
+        "Synced 01_baseline_push_cube_short.ipynb, updated 02_hard_tasks_pilot.ipynb (Pilot v5) "
+        "and built 03_phase1_50task_sweep.ipynb (Phase 1, all registered tasks)."
+    )
+
+
+def build_notebook_03(cell1_install: str, cell2_source: str) -> dict:
+    """Phase 1 calibration notebook over every task in TASK_REGISTRY (run one SHARD per tab)."""
+
+    def code(src: str) -> dict:
+        return {
+            "cell_type": "code",
+            "execution_count": None,
+            "metadata": {},
+            "outputs": [],
+            "source": src.splitlines(keepends=True),
+        }
+
+    md_intro = [
+        "# Phase 1 — Empirical Difficulty Calibration of All 50 Tasks (Method A)\n",
+        "\n",
+        "Single-task PPO calibration of **every task in `TASK_REGISTRY`** (50 tasks, 7 skill families) under the frozen Pilot v5 setup:\n",
+        "- Frozen banked cliff-free Method A reward (`alpha=0.15, beta=0.85`), unified 155-D obs, 8-D delta-position actions.\n",
+        "- Frozen PPO: `B=40M`, `num_evals=40`, `H=200`, `lr=4e-4`, `entropy=5e-3`, `updates=6`, `unroll=10`, `max_grad_norm=1.0`, `batch=512`, `minibatches=8`; early stop at `S >= 0.95` for 3 evals.\n",
+        "- `NUM_ENVS=2048` on L4/A100 (`512` on T4), `max_contact_points=32`, `iterations=12/16`, Warp `warn_overflow=0`.\n",
+        "\n",
+        "**How to run (2 passes, 3–4 parallel Colab tabs into ONE shared Drive folder `phase1_calibration_final/`):**\n",
+        "1. *Pass 1:* in tab *i* set `SHARD = \"i/4\"`, `SEEDS = \"0\"` (renders `rollout.mp4` + `rollout_keyframes.png` for seed 0). Visually audit all keyframe strips.\n",
+        "2. *Pass 2:* `SEEDS = \"1 2\"` (no rendering) in each shard tab.\n",
+        "\n",
+        "The sweep is resumable: finished `(task, seed)` runs (with `summary.json`) are skipped, and `summary.csv` / `task_rankings.csv` are rebuilt after every job.",
+    ]
+
+    cell3_config = '''# 3. Sweep configuration (edit per Colab tab)
+SHARD = "0/4"            # this tab's deterministic shard "idx/total" over all registered tasks ("" = all tasks)
+SEEDS = "0"              # Pass 1: "0" (renders seed 0) | Pass 2: "1 2"
+TASKS = "all"            # "all" or a comma-separated subset, e.g. "PressButton,CloseDrawer"
+RENDER_SEED0 = True      # rollout.mp4 + rollout_keyframes.png from best_params on seed 0
+NUM_ENVS = None          # None = auto (2048 on L4/A100, 512 on T4)
+BUDGET_STEPS = 40_000_000
+EPISODE_LENGTH = 200
+NUM_EVALS = 40
+
+import subprocess
+
+def _pick_num_envs() -> int:
+    """512 on T4 (16 GB), 2048 on L4 (24 GB) & A100 (40/80 GB); 4096 crashed A100 on M=2 scenes."""
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+            text=True,
+        ).strip().splitlines()[0]
+        return 2048 if float(out) / 1024.0 >= 20 else 512
+    except Exception:
+        return 512
+
+if NUM_ENVS is None:
+    NUM_ENVS = _pick_num_envs()
+SEED_LIST = [s for s in SEEDS.replace(",", " ").split() if s]
+print(f"SHARD={SHARD or 'all'} | SEEDS={SEED_LIST} | TASKS={TASKS} | NUM_ENVS={NUM_ENVS} | "
+      f"BUDGET_STEPS={BUDGET_STEPS:,d} | RUNS_DIR={RUNS_DIR}")
+'''
+
+    cell4_registry = '''# 4. Verify the 50-task registry & list this shard's tasks (no physics compile)
+from curriculum_learning.rewards import METHOD_A_CONFIG
+from curriculum_learning.tasks import TASK_METADATA, TASK_REGISTRY, resolve_impl
+from scripts.run_calibration_sweep import _apply_shard, _parse_shard, _parse_tasks
+import jax
+
+print(f"Resolved MJX backend: {resolve_impl('auto')} | Devices: {jax.devices()}")
+print("Frozen Method A config:", METHOD_A_CONFIG)
+print(f"Registered tasks: {len(TASK_REGISTRY)}")
+if len(TASK_REGISTRY) != 50:
+    print(f"WARNING: expected 50 registered tasks, found {len(TASK_REGISTRY)}")
+
+SHARD_TASKS = _apply_shard(_parse_tasks(TASKS), _parse_shard(SHARD or None))
+print(f"\\nShard {SHARD or 'all'} -> {len(SHARD_TASKS)} tasks:")
+for name in SHARD_TASKS:
+    meta = TASK_METADATA[name]
+    print(f"  #{meta['task_id']:>2d} {name:28s} M={meta['num_entities']} {meta['stars']:6s} {meta['skill_family']}")
+'''
+
+    cell5_sweep = '''# 5. Run this shard's calibration sweep (one fresh subprocess per (task, seed): 0 MB VRAM leakage)
+import sys
+
+cmd = [
+    sys.executable,
+    str(REPO_DIR / "scripts" / "run_calibration_sweep.py"),
+    "--tasks", TASKS,
+    "--seeds", *SEED_LIST,
+    "--runs_dir", str(RUNS_DIR),
+    "--jax_cache_dir", str(JAX_CACHE_DIR),
+    "--budget_steps", str(BUDGET_STEPS),
+    "--num_envs", str(NUM_ENVS),
+    "--episode_length", str(EPISODE_LENGTH),
+    "--num_evals", str(NUM_EVALS),
+    "--learning_rate", "4e-4",
+    "--discounting", "0.99",
+    "--entropy_cost", "5e-3",
+    "--batch_size", "512",
+    "--num_minibatches", "8",
+    "--num_updates_per_batch", "6",
+    "--unroll_length", "10",
+    "--max_grad_norm", "1.0",
+    "--impl", "auto",
+]
+if SHARD:
+    cmd += ["--shard", SHARD]
+if RENDER_SEED0:
+    cmd.append("--render_seed0")
+
+# Stream live output line-by-line (filtering any residual Warp overflow spam as fallback)
+_SPAM_PREFIXES = (
+    "solver iterations limit reached",
+    "linesearch iterations limit reached",
+    "To disable the print warning:",
+)
+suppressed_warnings = 0
+proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+assert proc.stdout is not None
+for line in proc.stdout:
+    if line.lstrip().startswith(_SPAM_PREFIXES):
+        suppressed_warnings += 1
+        continue
+    print(line, end="")
+ret = proc.wait()
+if suppressed_warnings > 0:
+    print(f"\\n[Note] Filtered {suppressed_warnings:,d} residual Warp solver warning lines from stdout.")
+if ret != 0:
+    print(f"[WARN] Sweep exited with code {ret} (some jobs failed; rerun this cell to resume).")
+'''
+
+    cell6_results = '''# 6. Rankings across ALL shards so far + this shard's learning curves, then export report assets
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import display
+
+from curriculum_learning.logging_utils import rebuild_phase1_tables
+
+summary_csv, rankings_csv = rebuild_phase1_tables(RUNS_DIR)
+rankings_df = pd.read_csv(rankings_csv)
+print(f"{len(rankings_df)} tasks with completed runs in {RUNS_DIR}")
+display(rankings_df)
+
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+for task_name in SHARD_TASKS:
+    hist_path = RUNS_DIR / task_name / f"seed_{SEED_LIST[0]}" / "history.csv"
+    if not hist_path.is_file():
+        continue
+    df = pd.read_csv(hist_path)
+    axes[0].plot(df["step"] / 1e6, df["episode_success_rate"] * 100.0, label=task_name)
+    axes[1].plot(df["step"] / 1e6, df["mean_final_kp_dist_m"] * 100.0, label=task_name)
+axes[0].set_title(f"Sustained Episode Success S(t) — shard {SHARD or 'all'}, seed {SEED_LIST[0]}")
+axes[0].set_xlabel("Env Steps (M)")
+axes[0].set_ylabel("Success Rate (%)")
+axes[0].set_ylim(-5, 105)
+axes[0].axhline(80, color="gray", linestyle="--", alpha=0.5)
+axes[1].set_title("Mean Final Keypoint Distance")
+axes[1].set_xlabel("Env Steps (M)")
+axes[1].set_ylabel("Keypoint Error (cm)")
+axes[1].axhline(3.0, color="red", linestyle="--", alpha=0.7, label="Success tol (3 cm)")
+for ax in axes:
+    ax.grid(True, alpha=0.3)
+axes[1].legend(fontsize=7, ncol=2, loc="upper right")
+plt.tight_layout()
+plt.show()
+
+from scripts.generate_report_assets import generate_report_assets
+report_dir = generate_report_assets(RUNS_DIR, RUNS_DIR / "report")
+print("Saved presentation figures & tables to:", report_dir)
+'''
+
+    cell7_media = '''# 7. Visual audit: seed-0 keyframe strips (and optional videos) for this shard's tasks
+from IPython.display import Image, display
+import mediapy as media
+
+SHOW_VIDEOS = False  # keyframe strips are enough for the Pass 1 exploit / broken-contact audit
+
+for task_name in SHARD_TASKS:
+    run_dir = RUNS_DIR / task_name / "seed_0"
+    strip_path = run_dir / "rollout_keyframes.png"
+    vid_path = run_dir / "rollout.mp4"
+    print(f"=== {task_name} ===")
+    if strip_path.is_file():
+        display(Image(filename=str(strip_path)))
+    else:
+        print(f"No keyframe strip at {strip_path}")
+    if SHOW_VIDEOS and vid_path.is_file():
+        vid = media.read_video(str(vid_path))
+        fps = getattr(getattr(vid, "metadata", None), "fps", 25) or 25
+        media.show_video(vid, fps=fps)
+'''
+
+    cells = [
+        {"cell_type": "markdown", "metadata": {}, "source": md_intro},
+        code(cell1_install),
+        code(cell2_source),
+        code(cell3_config),
+        code(cell4_registry),
+        code(cell5_sweep),
+        code(cell6_results),
+        code(cell7_media),
+    ]
+    return {
+        "cells": cells,
+        "metadata": {
+            "accelerator": "GPU",
+            "colab": {"gpuType": "L4", "provenance": []},
+            "kernelspec": {"display_name": "Python 3", "name": "python3"},
+            "language_info": {"name": "python", "version": "3.10.0"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 4,
+    }
 
 
 if __name__ == "__main__":
