@@ -228,6 +228,42 @@ def evaluate_policy_rollouts(
     }
 
 
+def save_rollout_filmstrip(
+    frames: Any,
+    out_path: Path,
+    num_keyframes: int = 5,
+    title: Optional[str] = None,
+) -> Path:
+    """Save an evenly spaced horizontal keyframe strip PNG for static slides/papers."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    frame_list = list(frames)
+    if not frame_list:
+        raise ValueError("Cannot save filmstrip from empty frame sequence.")
+    n = len(frame_list)
+    k = min(num_keyframes, n)
+    indices = np.linspace(0, n - 1, num=k, dtype=int)
+
+    fig, axes = plt.subplots(1, k, figsize=(3.0 * k, 2.8))
+    if k == 1:
+        axes = [axes]
+    for ax, idx in zip(axes, indices):
+        ax.imshow(frame_list[int(idx)])
+        pct = int(round(100.0 * idx / max(n - 1, 1)))
+        ax.set_title(f"t = {pct}%", fontsize=9)
+        ax.axis("off")
+    if title:
+        fig.suptitle(title, fontsize=11, y=1.02)
+    fig.tight_layout()
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def render_rollout_frames(
     env: Any,
     make_inference_fn: Any,
@@ -642,8 +678,10 @@ def train_baseline(
                     fps = 30
                 video_path = logger.run_dir / "rollout.mp4"
                 media.write_video(str(video_path), frames, fps=fps)
+                filmstrip_path = logger.run_dir / "rollout_keyframes.png"
+                save_rollout_filmstrip(frames, filmstrip_path, title=f"{task_name} (seed {seed})")
                 print(
-                    f"Saved rollout video to {video_path} "
+                    f"Saved rollout video & keyframe strip to {logger.run_dir} "
                     f"(reward={video_stats['episode_reward']:.2f}, "
                     f"final_success={video_stats['final_success']:.0f})",
                     flush=True,

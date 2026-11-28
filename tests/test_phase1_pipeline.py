@@ -89,6 +89,29 @@ class TestPhase1Pipeline(unittest.TestCase):
             self.assertEqual(rows[0]["task_name"], "PushCubeShort")
             self.assertEqual(rows[1]["task_name"], "StackTwoCubes")
 
+            # Verify presentation & paper asset generator exports all charts and tables
+            from scripts.generate_report_assets import generate_report_assets
+            from curriculum_learning.train_baseline import save_rollout_filmstrip
+            import numpy as np
+
+            report_dir = Path(tmp) / "report_out"
+            generate_report_assets(phase_dir, report_dir)
+            for fname in [
+                "fig1_difficulty_spectrum.png",
+                "fig1_difficulty_spectrum.pdf",
+                "fig2_learning_curves.png",
+                "fig3_difficulty_vs_mastery.png",
+                "fig4_difficulty_by_family.png",
+                "table_rankings.md",
+                "table_rankings.tex",
+                "report_summary.md",
+            ]:
+                self.assertTrue((report_dir / fname).is_file(), f"Missing report asset {fname}")
+
+            dummy_frames = [np.zeros((32, 32, 3), dtype=np.uint8) for _ in range(10)]
+            strip_path = save_rollout_filmstrip(dummy_frames, report_dir / "strip.png", title="Test")
+            self.assertTrue(strip_path.is_file())
+
     def test_pilot_notebook_json_valid(self):
         nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "02_hard_tasks_pilot.ipynb"
         with open(nb_path, "r", encoding="utf-8") as f:
