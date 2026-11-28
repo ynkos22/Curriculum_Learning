@@ -39,7 +39,7 @@ Specifically, under **matched compute, architecture, observation space, and rewa
    - Every task exposes $M \in \{1, 2, 3\}$ active entities, each with a grasp site $p_i \in \mathbb{R}^3$ and $K = 4$ canonical keypoints ($s = 0.04\text{ m}$).
    - Banked, strictly monotonic (cliff-free, undiluted) formula (Pilot v6):
      $$r_t = \alpha\Big(N_{\text{solved}} + \mathbb{I}[N_{\text{solved}} < M]\cdot\max_{i \in \mathcal{U}}\big(1 - \tanh(k_{\text{reach}}\|p_{\text{ee}} - p_i\|_2)\big)\Big) + \frac{\beta}{M}\sum_{i=1}^{M}\Big(1 - \tanh\big(k_{\text{kp}}\cdot d_{\text{kp}}(X_i, G_i)\big)\Big) - \gamma\cdot\frac{1}{A}\|a_t\|_2^2$$
-   - Frozen constants (`METHOD_A_CONFIG`): `alpha=0.15`, `beta=0.85`, `gamma=0.0005`, `k_reach=2.0`, `k_kp=5.0`, `success_tol=0.03 m`, `keypoint_scale=0.04 m`, `max_entities=3`.
+   - Frozen constants (`METHOD_A_CONFIG`): `alpha=0.08`, `beta=0.92`, `gamma=0.0005`, `k_reach=3.5`, `k_kp=5.0`, `success_tol=0.03 m`, `keypoint_scale=0.04 m`, `max_entities=3`.
    - Uniform binary success: $\max_{i \le M} d_{\text{kp}}(X_i, G_i) < 0.03\text{ m}$ sustained across the **final 5 steps** of an episode.
 3. **Unified 155-D Observation Space (`build_unified_obs`):**
    - `arm_qpos(9) + arm_qvel(9) + ee_pos(3) + ee_rot6d(6) + last_action(8) = 35` proprioception

@@ -140,11 +140,11 @@ if str(REPO_DIR) not in sys.path:
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "# Hard-Task Hyperparameter Pilot v7 (Method A, Phase 1)\n",
+                "# Hard-Task Hyperparameter Pilot v8 (Method A, Phase 1 — 80M SortTwoCubes Check)\n",
                 "\n",
-                "Fast 1-task check of **`SortTwoCubes`** (`M=2`) with low hover weight + unsaturated undiluted banked reach (`alpha=0.07, beta=0.93, k_reach=2.0, gamma=0.0005`, `6.6:1` goal-to-reach ratio on `M=2`, 10× uphill traversal across 30 cm).\n",
+                "Tests **`SortTwoCubes`** (`M=2`) for **80M steps** (`NUM_EVALS=40`, 2M/eval) with our balanced undiluted banked Method A reach (`alpha=0.08, beta=0.92, k_reach=3.5, gamma=0.0005`).\n",
                 "\n",
-                "Saves into `phase1_pilot_v7/` on Google Drive."
+                "Saves into `phase1_pilot_v8/` on Google Drive."
             ],
         },
         {
@@ -159,7 +159,7 @@ if str(REPO_DIR) not in sys.path:
             "execution_count": None,
             "metadata": {},
             "outputs": [],
-            "source": make_cell2("phase1_pilot_v7").splitlines(keepends=True),
+            "source": make_cell2("phase1_pilot_v8").splitlines(keepends=True),
         },
         {
             "cell_type": "code",
@@ -218,7 +218,7 @@ if str(REPO_DIR) not in sys.path:
                 "\n",
                 "PILOT_TASKS = [\"SortTwoCubes\"]\n",
                 "NUM_ENVS = _pick_num_envs()\n",
-                "BUDGET_STEPS = 40_000_000\n",
+                "BUDGET_STEPS = 80_000_000\n",
                 "EPISODE_LENGTH = 200\n",
                 "NUM_EVALS = 40\n",
                 "print(f\"Auto-selected NUM_ENVS={NUM_ENVS} | BUDGET_STEPS={BUDGET_STEPS:,d} | EPISODE_LENGTH={EPISODE_LENGTH}\")\n",
@@ -289,7 +289,7 @@ if str(REPO_DIR) not in sys.path:
                 "    axes[0].plot(df[\"step\"] / 1e6, df[\"episode_success_rate\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "    axes[1].plot(df[\"step\"] / 1e6, df[\"mean_final_kp_dist_m\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "\n",
-                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v7\")\n",
+                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v8 (80M)\")\n",
                 "axes[0].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[0].set_ylabel(\"Success Rate (%)\")\n",
                 "axes[0].set_ylim(-5, 105)\n",
@@ -297,7 +297,7 @@ if str(REPO_DIR) not in sys.path:
                 "axes[0].legend()\n",
                 "axes[0].grid(True, alpha=0.3)\n",
                 "\n",
-                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v7\")\n",
+                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v8 (80M)\")\n",
                 "axes[1].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[1].set_ylabel(\"Keypoint Error (cm)\")\n",
                 "axes[1].axhline(3.0, color=\"red\", linestyle=\"--\", alpha=0.7, label=\"Success tol (3 cm)\")\n",

@@ -33,10 +33,10 @@ NUM_KEYPOINTS = 4       # Origin + 3 orthogonal axis tips
 class MethodARewardConfig:
     """Strictly frozen reward constants shared across all 50 tasks."""
 
-    alpha: float = 0.07         # Undiluted banked reach weight per entity (low hover weight, cliff-free on M>=2)
-    beta: float = 0.93          # Mean keypoint progress weight across M entities (6.6:1 goal-to-reach on M=2)
+    alpha: float = 0.08         # Undiluted banked reach weight per entity (balanced near-range & cliff-free on M>=2)
+    beta: float = 0.92          # Mean keypoint progress weight across M entities (5.75:1 goal-to-reach on M=2)
     gamma: float = 0.0005       # Mild L2 action regularization (small enough not to block 30 cm traversal)
-    k_reach: float = 2.0        # Reach tanh steepness (1/m; stays unsaturated across 30-50 cm table)
+    k_reach: float = 3.5        # Reach tanh steepness (1/m; 2x faster Cube-1 reach than 2.0, still 11.6x uphill at 29 cm)
     k_kp: float = 5.0           # Keypoint distance tanh steepness (1/m; smooth gradient 0-40 cm)
     success_tol: float = 0.03   # Uniform binary success threshold (3 cm)
     keypoint_scale: float = 0.04  # Local orthogonal axis offset (4 cm)

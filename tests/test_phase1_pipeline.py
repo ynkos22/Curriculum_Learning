@@ -182,9 +182,9 @@ class TestPhase1Pipeline(unittest.TestCase):
         # Verify frozen Pilot v6 PPO, Method A & video rendering defaults
         from curriculum_learning.rewards import METHOD_A_CONFIG
 
-        self.assertAlmostEqual(METHOD_A_CONFIG.alpha, 0.07)
-        self.assertAlmostEqual(METHOD_A_CONFIG.beta, 0.93)
-        self.assertAlmostEqual(METHOD_A_CONFIG.k_reach, 2.0)
+        self.assertAlmostEqual(METHOD_A_CONFIG.alpha, 0.08)
+        self.assertAlmostEqual(METHOD_A_CONFIG.beta, 0.92)
+        self.assertAlmostEqual(METHOD_A_CONFIG.k_reach, 3.5)
         self.assertAlmostEqual(METHOD_A_CONFIG.gamma, 0.0005)
         sig = inspect.signature(train_baseline)
         self.assertEqual(sig.parameters["num_timesteps"].default, 40_000_000)

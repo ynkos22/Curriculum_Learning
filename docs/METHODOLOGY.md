@@ -25,10 +25,10 @@ $$r_t = \alpha\Big(N_{\text{solved}} + \mathbb{I}[N_{\text{solved}} < M]\cdot\ma
 
 | Frozen Constant | Value | Role |
 |---|---:|---|
-| $\alpha$ | `0.15` | Undiluted banked multi-entity reach toward nearest unsolved entity ($\mathcal{U}$); solved entities bank `1.0` with zero cliff and full reach slope for $M \in \{1, 2, 3\}$ |
-| $\beta$ | `0.85` | Mean keypoint progress across all $M$ active entities |
+| $\alpha$ | `0.08` | Undiluted banked multi-entity reach toward nearest unsolved entity ($\mathcal{U}$); solved entities bank `1.0` with zero cliff and balanced near/far gradient |
+| $\beta$ | `0.92` | Mean keypoint progress across all $M$ active entities (`5.75:1` goal-to-reach on $M=2$) |
 | $\gamma$ | `0.0005` | Mild mean squared action regularization (small enough not to create a long-range reach moat) |
-| $k_{\text{reach}}$ | `2.0` | Reach shaping steepness ($\text{m}^{-1}$; stays unsaturated across the full 30–50 cm table) |
+| $k_{\text{reach}}$ | `3.5` | Reach shaping steepness ($\text{m}^{-1}$; fast near-range Cube-1 reach while staying 11.6× uphill at 29 cm) |
 | $k_{\text{kp}}$ | `5.0` | Keypoint distance shaping steepness ($\text{m}^{-1}$; smooth non-saturating gradient 0–40 cm) |
 | $\epsilon$ (`success_tol`) | `0.03 m` | Uniform binary success threshold across all 50 tasks |
 | `keypoint_scale` | `0.04 m` | Unifies 3D position + 3D orientation in meters |
