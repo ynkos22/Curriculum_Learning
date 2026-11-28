@@ -330,15 +330,16 @@ class _MultiFreeBodyBase(MethodACustomPandaEnv):
 class SwapTwoCubesConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen).
 
-    Pad A (green ghost) sits on the left (-y) and Pad B (blue ghost) on the right
-    (+y), 20 cm apart. Cube A (green) starts on Pad B and Cube B (blue) on Pad A,
-    so both goals are occupied at reset. The 12-16 cm of free table between the
-    cubes (and the open table in front of / behind the pads) gives ample room to
-    stage one cube while the other is moved, e.g. B -> staging, A -> Pad A,
-    B -> Pad B, each step monotonically increasing the frozen Method A reward.
+    Pad A (green ghost, near, x=0.50) and Pad B (blue ghost, far, x=0.62) lie on a
+    line along world x (the home finger-closing axis). Cube A (green, 4x4x7 cm)
+    starts on Pad B and Cube B (blue) on Pad A, so both goals are occupied at reset.
+    Free table beside each pad (along y) allows staging one cube finger-safely,
+    e.g. B -> 6 cm beside Pad B, A -> Pad A, B -> Pad B (monotone reward). With
+    7 cm tall cubes the "B stacked on A at Pad B" trap (6 cm-tall cubes: kp 0.06 m)
+    sits at 0.07 m, scoring below staging B 6 cm beside Pad B.
     """
 
-    episode_length: int = 200
+    episode_length: int = 500
     pad_a_center: Tuple[float, float] = (0.50, 0.0)
     pad_b_center: Tuple[float, float] = (0.62, 0.0)
     pad_jitter_xy: Tuple[float, float] = (0.015, 0.03)
@@ -405,15 +406,15 @@ class SwapTwoCubes(_MultiFreeBodyBase):
 class SweepThreePucksConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen).
 
-    Three low-profile 5x5x2.4 cm square pucks spawn in three disjoint near-side
-    regions (left / right / center) and must be swept into a triangular 3-slot
+    Three low-profile 5x5x2.4 cm square pucks spawn in three disjoint regions
+    around the goal zone (left / right / near-center, ~10-12 cm from their slots) and must be swept into a triangular 3-slot
     goal cluster: A -> far-left slot, B -> far-right slot, C -> near-center slot.
     Slot centers are 9 cm apart (4 cm clearance between 5 cm pucks), and each
     puck's straight-line path to its slot never crosses another slot, so the
     three targets are simultaneously valid and order-agnostic.
     """
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_a_center: Tuple[float, float] = (0.60, -0.15)
     spawn_b_center: Tuple[float, float] = (0.60, 0.15)
     spawn_c_center: Tuple[float, float] = (0.45, 0.0)
@@ -492,12 +493,13 @@ class SweepThreePucks(_MultiFreeBodyBase):
 class StackThreeCubesConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen).
 
-    Three 5 cm cubes spawn far apart (near-left, near-right, far-left); the goal
+    Three 5 cm cubes spawn ~11-14 cm from the pad (A right of it, B left, C
+    front-right, kept out of the tower's finger-closing x-band); the goal
     tower stands on a randomized base pad: A at z=0.025, B at z=0.075, C at
     z=0.125 (15 cm tall, perfectly aligned -> statically stable).
     """
 
-    episode_length: int = 200
+    episode_length: int = 500
     box_a_center: Tuple[float, float] = (0.58, -0.12)
     box_b_center: Tuple[float, float] = (0.58, 0.12)
     box_c_center: Tuple[float, float] = (0.44, -0.10)
@@ -565,7 +567,7 @@ class StackThreeCubes(_MultiFreeBodyBase):
 class BuildArchBridgeConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen).
 
-    Two upright 4x4x8 cm pillars spawn on the far left / right of the table and a
+    Two upright 4x4x8 cm pillars spawn 10 cm outboard (along y) of their spots and a
     4x20x3 cm beam (long axis along world y, graspable across its 4 cm x-width
     at the home wrist yaw) lies flat on the near table. Goal: pillar A on the
     left base spot `(cx, cy - 0.06)`, pillar B on the right spot `(cx, cy + 0.06)`
@@ -575,7 +577,7 @@ class BuildArchBridgeConfig:
     so the bridged configuration is statically stable.
     """
 
-    episode_length: int = 200
+    episode_length: int = 500
     pillar_a_center: Tuple[float, float] = (0.58, -0.16)
     pillar_b_center: Tuple[float, float] = (0.58, 0.16)
     pillar_jitter_xy: Tuple[float, float] = (0.02, 0.02)

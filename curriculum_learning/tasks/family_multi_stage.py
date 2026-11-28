@@ -311,7 +311,7 @@ _CLEAR_BLOCKER_XML = f"""<mujoco model="panda clear blocker and push cube">
 class ClearBlockerAndPushCubeConfig:
     """Geometry and randomization for ClearBlockerAndPushCube (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     blocker_start: Tuple[float, float, float] = (0.595, 0.0, 0.0205)
     blocker_goal_x: float = 0.60
     blocker_goal_abs_y: float = 0.18          # side zone left OR right of the lane
@@ -452,7 +452,7 @@ _REMOVE_LID_XML = f"""<mujoco model="panda remove lid and extract cube">
 class RemoveLidAndExtractCubeConfig:
     """Geometry and randomization for RemoveLidAndExtractCube (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     lid_start: Tuple[float, float, float] = (0.58, 0.0, 0.0525)
     lid_goal_center: Tuple[float, float] = (0.42, -0.20)   # Pad A
     lid_goal_jitter_xy: Tuple[float, float] = (0.02, 0.02)
@@ -657,7 +657,7 @@ class _DrawerCubeBase(_MultiStageBase):
 class OpenDrawerAndPlaceCubeConfig:
     """Geometry and randomization for OpenDrawerAndPlaceCube (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     pull_distance_range: Tuple[float, float] = (0.14, 0.17)
     cube_spawn_center: Tuple[float, float] = (0.50, -0.24)  # tabletop, clear of the drawer path
     cube_spawn_jitter_xy: Tuple[float, float] = (0.02, 0.02)
@@ -719,7 +719,7 @@ class OpenDrawerAndPlaceCube(_DrawerCubeBase):
 class OpenDrawerAndRetrieveCubeConfig:
     """Geometry and randomization for OpenDrawerAndRetrieveCube (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     pull_distance_range: Tuple[float, float] = (0.14, 0.17)
     cube_spawn_local_x: float = 0.085                       # tray-frame x of the in-drawer cube
     cube_spawn_jitter_xy: Tuple[float, float] = (0.01, 0.04)
@@ -851,7 +851,7 @@ _LIFT_GATE_XML = f"""<mujoco model="panda lift gate and push cube">
 class LiftGateAndPushCubeConfig:
     """Geometry and randomization for LiftGateAndPushCube (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     gate_goal_angle_range: Tuple[float, float] = (1.75, 1.85)   # 100-106 deg (past vertical)
     cube_spawn_center: Tuple[float, float] = (0.42, 0.0)
     cube_spawn_jitter_xy: Tuple[float, float] = (0.02, 0.01)
@@ -1020,7 +1020,7 @@ _SLIDE_LATCH_XML = f"""<mujoco model="panda slide latch and open door">
 class SlideLatchAndOpenDoorConfig:
     """Geometry and randomization for SlideLatchAndOpenDoor (reward stays frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     bolt_goal_range: Tuple[float, float] = (-0.06, -0.05)     # retracted bolt slide position (m)
     door_goal_angle_range: Tuple[float, float] = (1.15, 1.55)
     arm_perturb_deg: float = 10.0

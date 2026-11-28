@@ -184,7 +184,7 @@ class MethodACustomPandaEnv(mjx_env.MjxEnv, abc.ABC):
         xml_path: str = "<custom_xml>",
         ctrl_dt: float = 0.02,
         sim_dt: float = 0.005,
-        episode_length: int = 200,
+        episode_length: int = 500,
         action_repeat: int = 1,
         action_scale: float = 0.04,
         impl: str = "auto",

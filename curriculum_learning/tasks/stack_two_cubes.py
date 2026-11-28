@@ -63,7 +63,7 @@ STACK_TWO_CUBES_XML = """\
 class StackTwoCubesConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     box_a_center: Tuple[float, float] = (0.48, -0.09)
     box_b_center: Tuple[float, float] = (0.48, 0.09)
     spawn_jitter_xy: Tuple[float, float] = (0.04, 0.03)

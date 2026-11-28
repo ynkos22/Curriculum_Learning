@@ -204,5 +204,24 @@ This document records every technical, physical, and algorithmic issue discovere
 
 ---
 
+### Issue 14 — 200-Step Episode Horizon Too Short for Multi-Step Tasks (50-Task Bank, pre-sweep → `episode_length = 500`)
+* **Category:** Frozen Control Change (`episode_length`) — applies to **all 50 tasks**
+* **Symptom (from scripted-oracle feasibility audit of the 50-task bank, CPU MuJoCo mirror of `env.step`):** hand-written waypoint controllers emitting the real 8-D delta-position actions (`action_scale=0.04`, `ctrl_dt=0.02 s`) could not reliably finish several tasks inside the frozen 200-step (4.0 s) episode, even with perfect knowledge:
+  * `StackThreeCubes` (M=3): not solved by step 260; `BuildArchBridge` (M=3): 185 steps on 2 of 3 seeds; `SweepThreePucks`: 187–190; `SwapTwoCubes`: 179 on 1 of 3 seeds (best layouts, after shortening spawn-to-goal distances).
+  * `RemoveLidAndExtractCube`: 192/199 on 2 of 3 seeds; `ClearBlockerAndPushCube`: 144–153.
+  * `RotateHeavyBlockInPlace`: 519 steps on the original design (126–143 after redesign).
+  * Success needs the mean keypoint distance `< 0.03 m` sustained over the **final 5 steps**, so a task that cannot finish before step 195 scores exactly 0% regardless of how long PPO trains.
+* **Root Cause:** The Panda's joint position servos are heavily damped and the `±1` action limit caps joint targets at `0.04 rad/step`: the first descent from the home pose alone costs ~30 steps, and each pick-and-place costs 50–60 steps (with ~15 steps of settling after every stop). `200` was a pilot-era default (Pilot v1 used `150`, v2 raised it to `200`); it was chosen from the five pilot tasks (M ≤ 2) and never calibrated against the multi-stage / M = 3 tasks. Left unchanged, the Phase 1 ranking would conflate *"needs more sub-moves than fit in 4 s"* with *"is a hard skill"*, so the empirical difficulty ordering would partly measure the horizon instead of the skill.
+* **Global Fix Applied (pre-sweep, all 50 tasks + trainer + notebooks):**
+  1. `episode_length: 200 → 500` (10.0 s) in every task config, `MethodACustomPandaEnv`, `train_baseline.py` (function + CLI default), `scripts/run_calibration_sweep.py` default, and `scripts/sync_notebooks.py` (notebook 03).
+  2. Matched-control rule preserved: the horizon is **uniform across all 50 tasks** (no per-task horizons), and `budget_steps = 40_000_000`, PPO hyperparameters, reward, success criterion (last 5 steps) and early-stop rule are unchanged. The same number of environment steps now covers 2.5× fewer, 2.5× longer episodes.
+  3. Notebook 02 (`02_hard_tasks_pilot.ipynb`, Pilot v5) still passes `--episode_length 200` explicitly so Pilot v5 stays reproducible.
+* **Comparability Warning (DO NOT regress):**
+  * **All Pilot v1–v5 results (`H = 150/200`) are NOT comparable to runs at `H = 500`.** The five pilot tasks (`PushCubeShort`, `PickPlaceCube6DoF`, `OpenDrawer`, `SortTwoCubes`, `StackTwoCubes`) must be **re-run at `H = 500`** inside `phase1_calibration_final/` (they are part of the 50-task sweep anyway); never mix them with older pilot folders.
+  * Possible side effects to watch in the first shard: (a) longer credit-assignment path on easy tasks, (b) `rollout.mp4` rendering time scales with horizon (~22 s at 200 steps → ~55 s at 500, same `320×240`, stride 2), (c) hover/freeze local optima get more time to be exploited (see Issue 2 / Issue 13), so inspect the keyframe filmstrips.
+* **Follow-up:** oracle step counts above were measured at `H = 200`; at `H = 500` every audited task has ≥ 2.5× slack, so no further per-task geometry shortening is needed for horizon reasons.
+
+---
+
 ## Versioning Rule for Clean Experiment Data
 **Never mix runs from different reward/physics/hyperparameter versions (e.g., Pilot v1 and Pilot v2) in the same `phase1_calibration/` directory**, even under different seeds (`seed_0` vs `seed_1`), because `rebuild_phase1_tables()` averages all `seed_*` folders per task into `task_rankings.csv`. Always isolate each protocol version in its own folder (e.g., `phase1_pilot_v1/`, `phase1_pilot_v2/`, and finally `phase1_calibration_final/`).

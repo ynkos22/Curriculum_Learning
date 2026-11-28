@@ -394,7 +394,7 @@ def build_notebook_03(cell1_install: str, cell2_source: str, shard: str = "0/4")
         "\n",
         "Single-task PPO calibration under the frozen Method A setup:\n",
         "- Frozen undiluted banked Method A reward (`alpha=0.08, beta=0.92, k_reach=3.5, k_kp=5.0, gamma=0.0005`), unified 155-D obs, 8-D delta-position actions.\n",
-        "- Frozen PPO: `B=40M`, `num_evals=40`, `H=200`, `lr=4e-4`, `entropy=5e-3`, `updates=6`, `unroll=10`, `max_grad_norm=1.0`, `batch=512`, `minibatches=8`; early stop at `S >= 0.95` for 3 evals.\n",
+        "- Frozen PPO: `B=40M`, `num_evals=40`, `H=500`, `lr=4e-4`, `entropy=5e-3`, `updates=6`, `unroll=10`, `max_grad_norm=1.0`, `batch=512`, `minibatches=8`; early stop at `S >= 0.95` for 3 evals.\n",
         "- `NUM_ENVS=2048` on L4/A100 (`512` on T4), `max_contact_points=32`, `iterations=12/16`, Warp `warn_overflow=0`.\n",
         "\n",
         "**2-Pass Workflow (all 4 shard notebooks write into ONE shared Drive folder `phase1_calibration_final/`):**\n",
@@ -411,7 +411,7 @@ TASKS = "all"            # "all" or a comma-separated subset, e.g. "PressButton,
 RENDER_SEED0 = True      # rollout.mp4 + rollout_keyframes.png from best_params on seed 0
 NUM_ENVS = None          # None = auto (2048 on L4/A100, 512 on T4)
 BUDGET_STEPS = 40_000_000
-EPISODE_LENGTH = 200
+EPISODE_LENGTH = 500
 NUM_EVALS = 40
 
 import subprocess

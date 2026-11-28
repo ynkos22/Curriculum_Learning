@@ -158,7 +158,7 @@ _PUSH_CUBE_WIDE_XML = f"""<mujoco model="panda push cube wide">
 class PushCubeWideConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.35, 0.52)
     spawn_y_range: Tuple[float, float] = (-0.16, 0.16)
     goal_x_range: Tuple[float, float] = (0.35, 0.58)
@@ -295,7 +295,7 @@ _PUSH_FLAT_DISC_XML = f"""<mujoco model="panda push flat disc">
 class PushFlatDiscConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.36, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.14, 0.14)
     goal_x_range: Tuple[float, float] = (0.36, 0.58)
@@ -439,7 +439,7 @@ _PUSH_LONG_BAR_XML = f"""<mujoco model="panda push long bar pose">
 class PushLongBarPoseConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.38, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.12, 0.12)
     goal_x_range: Tuple[float, float] = (0.38, 0.56)
@@ -592,7 +592,7 @@ _PUSH_CUBE_AROUND_WALL_XML = f"""<mujoco model="panda push cube around wall">
 class PushCubeAroundWallConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.14, -0.09)
     goal_x_range: Tuple[float, float] = (0.40, 0.50)
@@ -726,11 +726,11 @@ _PUSH_CUBE_MAZE_XML = f"""<mujoco model="panda push cube through maze">
 class PushCubeThroughMazeConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    # Frozen 200-step episode horizon (same as every task). Spawn sits just left of
+    # Frozen 500-step episode horizon (same as every task). Spawn sits just left of
     # the Wall 1 opening and the goal just past the Wall 2 opening, so the S-route
     # (+x, +y through the right opening, -x along the middle lane, +y through the left
     # opening) is ~0.6 m of pushing while the straight line is blocked by Wall 1.
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.49)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.12)
     goal_x_range: Tuple[float, float] = (0.335, 0.395)
@@ -843,7 +843,7 @@ _ROLL_CYLINDER_XML = f"""<mujoco model="panda roll cylinder to zone">
 class RollCylinderToZoneConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.34, 0.40)
     spawn_y_range: Tuple[float, float] = (-0.08, 0.08)
     roll_distance_range: Tuple[float, float] = (0.16, 0.22)
@@ -995,7 +995,7 @@ _ROLL_SPHERE_POCKET_XML = f"""<mujoco model="panda roll sphere into pocket">
 class RollSphereIntoPocketConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.34, 0.40)
     spawn_y_range: Tuple[float, float] = (-0.08, 0.08)
     pocket_center_xy: Tuple[float, float] = (0.56, 0.0)

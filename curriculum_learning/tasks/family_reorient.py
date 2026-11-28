@@ -129,7 +129,7 @@ _KNOCK_DOWN_BLOCK_XML = f"""<mujoco model="panda knock down block">
 class KnockDownBlockConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.42, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.08, 0.08)
     standing_z: float = 0.06
@@ -240,7 +240,7 @@ _TIP_BLOCK_UPRIGHT_XML = f"""<mujoco model="panda tip block upright">
 class TipBlockUprightConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.42, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.08, 0.08)
     goal_xy_jitter: float = 0.02
@@ -388,7 +388,7 @@ _ROTATE_HEAVY_BLOCK_XML = f"""<mujoco model="panda rotate heavy block in place">
 class RotateHeavyBlockInPlaceConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.42, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.06, 0.06)
     spawn_yaw_limit: float = float(np.pi / 4.0)
@@ -546,7 +546,7 @@ _FLIP_SLAB_XML = f"""<mujoco model="panda flip slab 180">
 class FlipSlab180Config:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.48)
     spawn_y_range: Tuple[float, float] = (-0.10, 0.10)
     goal_xy_jitter: float = 0.015
@@ -678,7 +678,7 @@ _REORIENT_LBLOCK_XML = f"""<mujoco model="panda reorient l-block on table">
 class ReorientLBlockOnTableConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.08, 0.06)
     spawn_yaw_limit: float = float(np.pi / 4.0)

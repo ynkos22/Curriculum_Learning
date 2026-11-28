@@ -32,7 +32,7 @@ from curriculum_learning.tasks.stack_two_cubes import STACK_TWO_CUBES_XML
 class SortTwoCubesConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     box_a_spawn_center: Tuple[float, float] = (0.40, -0.09)
     box_b_spawn_center: Tuple[float, float] = (0.40, 0.09)
     goal_a_center: Tuple[float, float] = (0.58, -0.14)

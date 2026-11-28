@@ -121,7 +121,7 @@ _PRESS_BUTTON_XML = """<mujoco model="panda press button">
 class PressButtonConfig:
     """Task geometry and randomization parameters for PressButton."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     target_depth_range: Tuple[float, float] = (0.047, 0.058)
     arm_perturb_deg: float = 10.0
     action_scale: float = 0.04
@@ -300,7 +300,7 @@ _CLOSE_DRAWER_XML = """<mujoco model="panda close drawer">
 class CloseDrawerConfig:
     """Task geometry and randomization parameters for CloseDrawer."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     init_open_range: Tuple[float, float] = (-0.22, -0.14)
     arm_perturb_deg: float = 10.0
     action_scale: float = 0.04
@@ -462,7 +462,7 @@ _SLIDE_SWITCH_XML = """<mujoco model="panda slide switch linear">
 class SlideSwitchLinearConfig:
     """Task geometry and randomization parameters for SlideSwitchLinear."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     init_y_range: Tuple[float, float] = (-0.11, -0.07)
     target_y_range: Tuple[float, float] = (0.06, 0.11)
     arm_perturb_deg: float = 10.0
@@ -627,7 +627,7 @@ _TOGGLE_LEVER_XML = """<mujoco model="panda toggle lever">
 class ToggleLeverConfig:
     """Task geometry and randomization parameters for ToggleLever."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     init_angle_range: Tuple[float, float] = (-0.82, -0.75)
     target_angle_range: Tuple[float, float] = (0.75, 0.82)
     arm_perturb_deg: float = 10.0
@@ -765,7 +765,7 @@ _LIFT_HINGED_LID_XML = """<mujoco model="panda lift hinged lid">
     <body name="box_lid" pos="0.65 0.0 0.12">
       <!-- Friction hinge (0.4 Nm > max 0.12 Nm gravity torque) holds the lid wherever it is
            left; armature damps MuJoCo's soft-friction creep past 90 deg (~1 cm -> ~0.2 cm
-           over a 200-step episode) so the flipped-open goal pose is held. -->
+           over a 500-step episode) so the flipped-open goal pose is held. -->
       <joint name="lid_hinge" type="hinge" pos="0 0 0" axis="0 1 0" range="0.0 2.0"
              limited="true" damping="1.5" frictionloss="0.4" armature="0.01"/>
       <geom name="lid_plate" type="box" pos="-0.10 0 0.008" size="0.10 0.10 0.008"
@@ -797,7 +797,7 @@ _LIFT_HINGED_LID_XML = """<mujoco model="panda lift hinged lid">
 class LiftHingedLidConfig:
     """Task geometry and randomization parameters for LiftHingedLid."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     target_angle_range: Tuple[float, float] = (1.60, 1.85)
     arm_perturb_deg: float = 10.0
     action_scale: float = 0.04
@@ -967,7 +967,7 @@ _OPEN_HINGED_DOOR_XML = """<mujoco model="panda open hinged door">
 class OpenHingedDoorConfig:
     """Task geometry and randomization parameters for OpenHingedDoor."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     target_angle_range: Tuple[float, float] = (1.15, 1.55)
     arm_perturb_deg: float = 10.0
     action_scale: float = 0.04
@@ -1135,7 +1135,7 @@ _TURN_ROTARY_DIAL_XML = """<mujoco model="panda turn rotary dial">
 class TurnRotaryDialConfig:
     """Task geometry and randomization parameters for TurnRotaryDial."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     # Clockwise (viewed from above) 90-150 deg turn, per TASKS.md #38. Clockwise keeps the
     # required Panda joint-7 travel inside its +/-2.90 rad limit when grasping from the
     # home wrist orientation (q7 = -0.785 -> up to +1.83).

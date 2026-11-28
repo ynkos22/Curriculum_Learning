@@ -364,7 +364,7 @@ class _SingleObjectPickPlaceBase(MethodACustomPandaEnv):
 class LiftCubeStraightConfig:
     """Task #14 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.44, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.04, 0.04)
     spawn_z: float = 0.03
@@ -431,7 +431,7 @@ class LiftCubeStraight(_SingleObjectPickPlaceBase):
 class PickPlaceCubeConfig:
     """Task #15 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.38, 0.56)
     spawn_y_range: Tuple[float, float] = (-0.16, 0.16)
     spawn_z: float = 0.03
@@ -512,7 +512,7 @@ class PickPlaceCube(_SingleObjectPickPlaceBase):
 class PickPlaceCylinderConfig:
     """Task #17 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.56)
     spawn_y_range: Tuple[float, float] = (-0.14, 0.14)
     spawn_z: float = 0.035
@@ -613,7 +613,7 @@ class PickPlaceCylinder(_SingleObjectPickPlaceBase):
 class PickPlaceThinStickConfig:
     """Task #18 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.56)
     spawn_y_range: Tuple[float, float] = (-0.14, 0.14)
     spawn_z: float = 0.009
@@ -699,7 +699,7 @@ class PickPlaceThinStick(_SingleObjectPickPlaceBase):
 class PickPlaceSlipperyCubeConfig:
     """Task #19 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.56)
     spawn_y_range: Tuple[float, float] = (-0.14, 0.14)
     spawn_z: float = 0.03
@@ -785,7 +785,7 @@ class PickPlaceSlipperyCube(_SingleObjectPickPlaceBase):
 class PickPlaceLBlockConfig:
     """Task #20 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.40, 0.54)
     spawn_y_range: Tuple[float, float] = (-0.14, 0.12)
     spawn_z: float = 0.02
@@ -892,7 +892,7 @@ class PickPlaceLBlock(_SingleObjectPickPlaceBase):
 class PickOverBarrierConfig:
     """Task #21 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.42, 0.54)
     spawn_y_range: Tuple[float, float] = (-0.16, -0.09)
     spawn_z: float = 0.03
@@ -969,7 +969,7 @@ class PickOverBarrier(_SingleObjectPickPlaceBase):
 class PickUnderOverhangConfig:
     """Task #22 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.56, 0.60)
     spawn_y_range: Tuple[float, float] = (-0.06, 0.06)
     spawn_z: float = 0.03

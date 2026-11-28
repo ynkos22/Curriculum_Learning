@@ -555,7 +555,7 @@ class _SingleFreeObjectPrecisionEnv(MethodACustomPandaEnv, abc.ABC):
 class DropCubeInBinConfig:
     """Task #23 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.42, 0.50)
     spawn_y_range: Tuple[float, float] = (-0.16, -0.10)
     cube_half_height: float = 0.03
@@ -621,7 +621,7 @@ class DropCubeInBin(_SingleFreeObjectPrecisionEnv):
 class ExtractCubeFromTightBinConfig:
     """Task #24 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     bin_center_xy: Tuple[float, float] = (0.48, -0.10)
     spawn_jitter_xy: Tuple[float, float] = (0.006, 0.006)
     cube_half_height: float = 0.03
@@ -687,7 +687,7 @@ class ExtractCubeFromTightBin(_SingleFreeObjectPrecisionEnv):
 class PlaceCubeOnPedestalConfig:
     """Task #25 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.41, 0.47)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.09)
     cube_half_height: float = 0.03
@@ -745,7 +745,7 @@ class PlaceCubeOnPedestal(_SingleFreeObjectPrecisionEnv):
 class InsertBlockLooseSlotConfig:
     """Task #26 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.49)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.09)
     spawn_yaw_limit: float = 0.25
@@ -808,7 +808,7 @@ class InsertBlockLooseSlot(_SingleFreeObjectPrecisionEnv):
 class InsertBlockTightSlotConfig:
     """Task #27 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.49)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.09)
     spawn_yaw_limit: float = 0.25
@@ -871,7 +871,7 @@ class InsertBlockTightSlot(_SingleFreeObjectPrecisionEnv):
 class BalanceBarOnFulcrumConfig:
     """Task #28 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.49)
     spawn_y_range: Tuple[float, float] = (-0.16, -0.12)
     spawn_yaw_limit: float = 0.20
@@ -934,7 +934,7 @@ class BalanceBarOnFulcrum(_SingleFreeObjectPrecisionEnv):
 class ThreadRingOnPegConfig:
     """Task #29 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.49)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.11)
     spawn_yaw_limit: float = 0.25
@@ -997,7 +997,7 @@ class ThreadRingOnPeg(_SingleFreeObjectPrecisionEnv):
 class InsertPegHorizontalConfig:
     """Task #30 geometry and randomization parameters."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     spawn_x_range: Tuple[float, float] = (0.43, 0.48)
     spawn_y_range: Tuple[float, float] = (-0.15, -0.11)
     spawn_yaw_jitter: float = 0.20

@@ -87,7 +87,7 @@ _OPEN_DRAWER_XML = """<mujoco model="panda tabletop drawer">
 class OpenDrawerConfig:
     """Task geometry and randomization parameters (reward stays strictly frozen)."""
 
-    episode_length: int = 200
+    episode_length: int = 500
     pull_distance_range: Tuple[float, float] = (0.14, 0.22)  # Pull 14–22 cm along -x
     arm_perturb_deg: float = 10.0
     action_scale: float = 0.04

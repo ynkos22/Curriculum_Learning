@@ -138,7 +138,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--episode_length",
         type=int,
-        default=200,
+        default=500,
         help="Episode horizon length.",
     )
     parser.add_argument("--learning_rate", type=float, default=4e-4)

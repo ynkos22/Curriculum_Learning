@@ -443,7 +443,7 @@ def train_baseline(
     task_name: str = "PushCubeShort",
     num_timesteps: int = 40_000_000,
     num_envs: int = 512,
-    episode_length: int = 200,
+    episode_length: int = 500,
     num_evals: int = 40,
     learning_rate: float = 4e-4,
     batch_size: int = 512,
@@ -787,7 +787,7 @@ def main() -> None:
     parser.add_argument("--task", type=str, default="PushCubeShort")
     parser.add_argument("--num_timesteps", type=int, default=40_000_000)
     parser.add_argument("--num_envs", type=int, default=512)
-    parser.add_argument("--episode_length", type=int, default=200)
+    parser.add_argument("--episode_length", type=int, default=500)
     parser.add_argument("--num_evals", type=int, default=40)
     parser.add_argument("--learning_rate", type=float, default=4e-4)
     parser.add_argument("--batch_size", type=int, default=512)
