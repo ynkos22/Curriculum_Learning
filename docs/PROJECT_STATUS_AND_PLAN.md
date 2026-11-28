@@ -51,7 +51,7 @@ Specifically, under **matched compute, architecture, observation space, and rewa
    - `+ 3 slots × 40` (`mask(1), grasp_rel_ee(3), obj_kp_rel_ee(12), goal_kp_rel_obj(12), goal_kp_rel_ee(12)`) = **155-D** (inactive slots identically zeroed).
 4. **Frozen Baseline PPO Hyperparameters (Pilot v5, `train_baseline.py` & `run_calibration_sweep.py`):**
    - Brax PPO, `normalize_observations=True`, Policy MLP `(256, 256, 256)`, Value MLP `(256, 256, 256)`.
-   - `budget_steps=40_000_000`, `num_evals=40` (1M/eval), `episode_length=500` (10.0 s; raised from 200 pre-sweep, see PILOT_DIAGNOSTICS Issue 14; Pilots v1–v5 used 150/200 and must be re-run at 500), `learning_rate=4e-4`, `entropy_cost=5e-3`, `discounting=0.99`, `max_grad_norm=1.0`, `batch_size=512`, `num_minibatches=8`, `num_updates_per_batch=6`, `unroll_length=10`.
+   - `budget_steps=40_000_000`, `num_evals=40` (1M/eval), `episode_length=500` (10.0 s; raised from 200 pre-sweep, see ENGINEERING_LOG Issue 14; Pilots v1–v5 used 150/200 and must be re-run at 500), `learning_rate=4e-4`, `entropy_cost=5e-3`, `discounting=0.99`, `max_grad_norm=1.0`, `batch_size=512`, `num_minibatches=8`, `num_updates_per_batch=6`, `unroll_length=10`.
    - `NUM_ENVS`: `512` (T4), `2048` (L4 & A100; capped at 2048 because `512 * 8 = 4096` is divisible by `512` and `2048`, and `4096` crashed A100 on $M=2$ scenes).
    - Early stopping: `episode_success_rate >= 0.95` for `3` consecutive evals (with plateau imputation when computing $D_{\text{AUC}}$).
    - Checkpoints & Media: saves both `params.pkl` and `best_params.pkl`; renders `rollout.mp4` (`320×240`, `render_stride=2`, `25 fps`, ~22 s/task) + `rollout_keyframes.png` from `best_params` on `seed_0`.
@@ -87,7 +87,7 @@ Specifically, under **matched compute, architecture, observation space, and rewa
 | `tests/test_phase1_pipeline.py` | 6/6 passing | Logging, early-stop imputation, report assets, arm capsules, solid drawer, `max_contact_points=32`, solver `12/16`, Pilot v5 defaults. |
 | `TASKS.md` | Complete | Full specification of all 50 tasks across 7 skill families. |
 | `docs/METHODOLOGY.md` | Up to date (v5) | Controlled variables, Method A equations, Phase 1 difficulty metrics ($D_{\text{AUC}}, T_{50}, T_{80}, S_{\text{final}}$), decision log. |
-| `docs/PILOT_DIAGNOSTICS.md` | Up to date (Issues 1–11) | Complete engineering & scientific issue log across Pilot v1–v5. |
+| `docs/ENGINEERING_LOG.md` | Up to date (Issues 1–17) | Living engineering & troubleshooting log of all physics, reward, PPO, VRAM, and cloud-runner issues and solutions. |
 
 ---
 
@@ -143,7 +143,7 @@ Specifically, under **matched compute, architecture, observation space, and rewa
 ### Stage A — Validate Pilot v5 & Wire All 50 Tasks (Immediate)
 1. **Audit Pilot v5 on Google Drive (`phase1_pilot_v5/`):**
    - Verify `PickPlaceCube6DoF` (~75–95%+), `SortTwoCubes` (both cubes solved cleanly), and `StackTwoCubes` (leaves Cube 1 to attempt Cube 2; fine if vertical stacking stays hard from scratch).
-   - Record Pilot v5 metrics in `docs/PILOT_DIAGNOSTICS.md`.
+   - Record major findings & fixes in `docs/ENGINEERING_LOG.md`.
 2. **Complete & Wire All 50 Tasks:**
    - Ensure all 7 `family_*.py` modules exist and pass physics checks.
    - Register all 50 tasks in `curriculum_learning/tasks/__init__.py` (`len(TASK_REGISTRY) == 50`, `len(TASK_METADATA) == 50`).

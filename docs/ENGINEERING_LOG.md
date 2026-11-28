@@ -1,6 +1,6 @@
-# Pilot Diagnostics, Engineering Issues & Scientific Iteration Log
+# Engineering Log: Issues, Root Causes & Solutions
 
-This document records every technical, physical, and algorithmic issue discovered during early pilot runs of **`Curriculum_Learning`**, along with quantitative evidence, root-cause analysis, and the exact global fix applied. Preserving this record supports transparent reporting and ablation analysis later.
+This living document records every technical, physical, algorithmic, and infrastructure issue encountered across **`Curriculum_Learning`** (from early pilots through the 50-task Phase 1 calibration sweep and beyond), along with quantitative evidence, root-cause analysis, and the exact fix applied. Keep appending new issues here whenever a bug, bottleneck, or scientific anomaly is resolved.
 
 ---
 
@@ -220,6 +220,32 @@ This document records every technical, physical, and algorithmic issue discovere
   * **All Pilot v1–v5 results (`H = 150/200`) are NOT comparable to runs at `H = 500`.** The five pilot tasks (`PushCubeShort`, `PickPlaceCube6DoF`, `OpenDrawer`, `SortTwoCubes`, `StackTwoCubes`) must be **re-run at `H = 500`** inside `phase1_calibration_final/` (they are part of the 50-task sweep anyway); never mix them with older pilot folders.
   * Possible side effects to watch in the first shard: (a) longer credit-assignment path on easy tasks, (b) `rollout.mp4` rendering time scales with horizon (~22 s at 200 steps → ~55 s at 500, same `320×240`, stride 2), (c) hover/freeze local optima get more time to be exploited (see Issue 2 / Issue 13), so inspect the keyframe filmstrips.
 * **Follow-up:** oracle step counts above were measured at `H = 200`; at `H = 500` every audited task has ≥ 2.5× slack, so no further per-task geometry shortening is needed for horizon reasons.
+
+---
+
+### Issue 15 — Fresh Colab VM `ValueError: Error opening file 'mjx_panda.xml'`
+* **Category:** Environment Bootstrap / Menagerie Assets (`custom_panda_base.py`, `sync_notebooks.py`, `modal_calibration_sweep.py`)
+* **Symptom:** Running the Phase 1 sweep notebook on a fresh Colab VM crashed immediately on every custom Panda task with `ValueError: XML Error: Error opening file 'mjx_panda.xml' (Element 'include', line 0)`.
+* **Root Cause:** `mujoco_playground`'s `panda.get_assets()` expects `mujoco_menagerie` to already be cloned into the local cache. Earlier pilot runs succeeded because an earlier cell had instantiated a built-in `playground` task that called `mjx_env.ensure_menagerie_exists()` as a side effect, whereas the Phase 1 sweep went straight into custom tasks.
+* **Fix Applied:**
+  1. Called `mjx_env.ensure_menagerie_exists()` inside `MethodACustomPandaEnv.__init__` (`curriculum_learning/tasks/custom_panda_base.py`) right before `panda.get_assets()`.
+  2. Added `mjx_env.ensure_menagerie_exists()` to the Colab sweep bootstrap cell and baked it into the Modal container image build (`scripts/modal_calibration_sweep.py`) so Modal containers boot with 0 s clone overhead.
+
+---
+
+### Issue 16 — Modal Container Reuse CUDA OOM Across Sequential Jobs (`jit__eval_fn`)
+* **Category:** GPU Memory Management / Cloud Runner (`scripts/modal_calibration_sweep.py`)
+* **Symptom:** On the first 26-task Modal L4 sweep (Shards 0 & 1, `max_containers=10`), Wave 1 (15/26 tasks) succeeded cleanly, while Waves 2 & 3 (11/26 tasks) crashed on reused containers with `Failed to allocate 32768 bytes on device 'cuda:0' [executable_name='jit__eval_fn']`.
+* **Root Cause:** Running `train_baseline(...)` in-process inside the Modal worker kept Warp's CUDA memory pool resident across distinct MuJoCo models when Modal reused warm containers for subsequent tasks.
+* **Fix Applied:** Updated `run_single_job` in `scripts/modal_calibration_sweep.py` to launch each `(task, seed)` in a fresh OS subprocess (`subprocess.run([sys.executable, "-m", "curriculum_learning.train_baseline", ...])`), guaranteeing CUDA/Warp VRAM resets to 0 MB between jobs on reused containers. Re-running the remaining 11 tasks completed 26/26 with zero OOMs.
+
+---
+
+### Issue 17 — Single-Seed Local Minima in Phase 1 Pass 1 (`PushCubeShort`, `LiftCubeStraight`)
+* **Category:** Phase 1 Calibration Variance (Pass 1 `seed=0` vs. Pass 2 `seeds 1, 2`)
+* **Symptom:** Across all 50 Pass 1 (`seed=0`, `H=500`, `B=40M`) runs, 21/50 tasks reached `>= 50%` success (6 Easy, 7 Medium, 10 Hard, 27 Ultra-Hard), but two simpler single-entity tasks stalled at `0.0%` on `seed=0`: `PushCubeShort` (`kp=10.00 cm`) and `LiftCubeStraight` (`kp=19.68 cm`), even though harder variants (`PickPlaceCube` 69.8%, `PickPlaceCube6DoF` 64.1%) solved.
+* **Root Cause:** Visual inspection of `PushCubeShort/seed_0/rollout_keyframes.png` confirmed the arm reached down and parked directly on the cube from `t=25%` to `100%` without pushing it — a single-seed reach-reward local minimum (longer `H=500` gives hover policies more steps to accumulate reach reward if early exploration misses the push).
+* **Resolution:** Confirmed why multi-seed calibration is essential; launched Pass 2 (`seeds 1, 2` across all 50 tasks on Modal) to average out single-seed outliers before locking Phase 2 difficulty splits.
 
 ---
 
