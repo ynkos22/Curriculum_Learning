@@ -159,6 +159,34 @@ def render_rollout_frames(
     return frames, stats
 
 
+def _ensure_brax_jax_compat() -> None:
+    """Restore jax.device_put_replicated shim for Brax 0.14 on JAX >= 0.11."""
+    import jax
+    import jax.numpy as jnp
+
+    try:
+        getattr(jax, "device_put_replicated")
+        return
+    except AttributeError:
+        pass
+
+    def _device_put_replicated(x: Any, devices: Any) -> Any:
+        dev_list = list(devices)
+        mesh = jax.sharding.Mesh(np.asarray(dev_list), ("_brax_rep",))
+        sharding = jax.sharding.NamedSharding(
+            mesh, jax.sharding.PartitionSpec("_brax_rep")
+        )
+
+        def _rep_leaf(leaf: Any) -> Any:
+            arr = jnp.asarray(leaf)
+            stacked = jnp.broadcast_to(arr, (len(dev_list),) + arr.shape)
+            return jax.device_put(stacked, sharding)
+
+        return jax.tree_util.tree_map(_rep_leaf, x)
+
+    jax.device_put_replicated = _device_put_replicated
+
+
 def train_baseline(
     task_name: str = "PushCubeShort",
     num_timesteps: int = 5_000_000,
@@ -176,6 +204,8 @@ def train_baseline(
     output_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Train a baseline Brax PPO policy on a Method A task and evaluate it."""
+    _ensure_brax_jax_compat()
+
     from brax.training.agents.ppo import networks as ppo_networks
     from brax.training.agents.ppo import train as ppo
     from mujoco_playground import wrapper
