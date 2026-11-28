@@ -61,6 +61,8 @@ class PickPlaceCube6DoF(MethodACustomPandaEnv):
         self,
         task_config: Optional[PickPlaceCube6DoFConfig] = None,
         impl: str = "auto",
+        naconmax: Optional[int] = None,
+        naccdmax: Optional[int] = None,
     ):
         cfg = task_config or PickPlaceCube6DoFConfig()
         effective_impl = (
@@ -82,8 +84,8 @@ class PickPlaceCube6DoF(MethodACustomPandaEnv):
             episode_length=cfg.episode_length,
             action_scale=cfg.action_scale,
             impl=effective_impl,
-            naconmax=cfg.naconmax,
-            naccdmax=cfg.naccdmax,
+            naconmax=(cfg.naconmax if naconmax is None else int(naconmax)),
+            naccdmax=(cfg.naccdmax if naccdmax is None else int(naccdmax)),
             njmax=cfg.njmax,
         )
 

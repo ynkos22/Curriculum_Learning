@@ -91,6 +91,14 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
 
         self._config = base_cfg
         self._base_env = registry.load("PandaPickCube", config=base_cfg)
+        if resolved_impl == "warp" and hasattr(self._base_env, "_mjx_model"):
+            opt_impl = getattr(self._base_env._mjx_model.opt, "_impl", None)
+            if opt_impl is not None and hasattr(opt_impl, "warn_overflow"):
+                self._base_env._mjx_model = self._base_env._mjx_model.replace(
+                    opt=self._base_env._mjx_model.opt.replace(
+                        _impl=opt_impl.replace(warn_overflow=0)
+                    )
+                )
 
         # Robustly introspect MuJoCo indices once at construction time.
         mj_model = self._base_env.mj_model

@@ -49,8 +49,8 @@ Every task outputs an identical **155-dimensional** float32 vector so one policy
 ### 1.4 Fixed Baseline RL Algorithm (Phase 1 Calibration)
 * **Algorithm:** Brax PPO with observation normalization (`normalize_observations=True`).
 * **Architecture:** Policy MLP `(256, 256, 256)`, Value MLP `(256, 256, 256)`.
-* **Fixed Calibrated Hyperparameters (v3, post-pilot):** `learning_rate=5e-4`, `entropy_cost=1e-2`, `discounting=0.99`, `max_grad_norm=1.0`, `batch_size=512`, `num_minibatches=8`, `num_updates_per_batch=8`, `unroll_length=10`, `episode_length=200` (4.0 s), `budget_steps=20_000_000`.
-* **Physics & Memory Controls:** Non-self-colliding arm capsules (`link4`–`link7`, `contype=0, conaffinity=3`) + `hand_capsule` on all tasks; subprocess isolation per `(task, seed)` in `run_calibration_sweep.py` to prevent Warp/XLA CUDA mempool accumulation across 50 tasks.
+* **Fixed Calibrated Hyperparameters (v4, post-pilot):** `learning_rate=3e-4`, `entropy_cost=3e-3`, `discounting=0.99`, `max_grad_norm=1.0`, `batch_size=512`, `num_minibatches=8`, `num_updates_per_batch=4`, `unroll_length=20`, `episode_length=200` (4.0 s), `budget_steps=40_000_000` (`num_evals=40`).
+* **Physics & Memory Controls:** Non-self-colliding arm capsules (`link4`–`link7`, `contype=0, conaffinity=3`) + `hand_capsule` on all tasks; `max_contact_points=32`, `iterations=12`, `ls_iterations=16`, Warp `warn_overflow=0`, dynamic `naconmax = max(24K, 24 * num_envs)`, and subprocess isolation per `(task, seed)` in `run_calibration_sweep.py` to prevent Warp/XLA CUDA mempool accumulation across 50 tasks.
 * *(Frozen across all 50 tasks—never tuned per task.)*
 
 ---
@@ -75,8 +75,8 @@ Every calibration run writes self-contained documentation artifacts to `<RUNS_DI
 1. `config.json` — Exact reproducibility snapshot (git commit, GPU, `impl`, PPO args, frozen `METHOD_A_CONFIG`, UTC timestamp).
 2. `history.csv` — Streaming per-eval curve (`step`, `elapsed_sec`, `eval_reward`, `episode_success_rate`, `any_step_success_rate`, `step_success_frac`, `mean_final_kp_dist_m`, `median_final_kp_dist_m`, `mean_final_ee_dist_m`).
 3. `summary.json` — Final `D_auc`, `T_50`, `T_80`, `S_final`, `S_max`, wall time, and termination status.
-4. `params.pkl` — Saved policy checkpoint.
-5. `rollout.mp4` + `rollout_keyframes.png` (5-frame trajectory filmstrip for static slides/papers, saved on `seed_0`).
+4. `params.pkl` + `best_params.pkl` — Final and best-eval policy checkpoints.
+5. `rollout.mp4` (`320×240`, stride-2 / `25 fps`) + `rollout_keyframes.png` (5-frame trajectory filmstrip for static slides/papers, saved on `seed_0`).
 
 Master tables (`summary.csv`, `task_rankings.csv`) are auto-rebuilt at the root of `phase1_calibration/`.
 
@@ -102,3 +102,4 @@ Produces high-DPI `.png` + vector `.pdf` charts (`fig1_difficulty_spectrum`, `fi
 | 2026-11-27 | Implemented Phase 1 calibration logger, sharded sweep runner, and 3 diverse hard pilot tasks (`OpenDrawer`, `PickPlaceCube6DoF`, `StackTwoCubes`). | Ran Pilot v1 on Colab T4 with `impl="warp"` (~72k env steps/sec, ~4 min per 10M steps — 40×–50× faster than `impl="jax"`). |
 | 2026-11-27 | Audited Pilot v1 videos & curves (`OpenDrawer`: 96.9% but arm ghosted through thin `mjx_cabinet` plate; `PickPlaceCube6DoF`: `kp=3.29 cm`, 35.9% still climbing at 10M; `StackTwoCubes`: froze at `ee=3.26 cm` hover local optimum; OOM on Task 3 at `NUM_ENVS=1024`). | Applied 4 global pre-50-task fixes (Pilot v2): (1) added `link4`–`link7` collision capsules (`contype=0, conaffinity=3`) + solid enclosed tabletop `OpenDrawer`; (2) updated frozen Method A to `alpha=0.10, beta=0.90, k_kp=5.0`; (3) aligned PPO defaults with DeepMind Panda config (`lr=1e-3, entropy=2e-2, gamma=0.99, H=200, B=20M`); (4) reduced `naconmax` to `24*1024` + added per-job subprocess VRAM isolation. |
 | 2026-11-27 | Audited Pilot v2 results (27 min total on T4, 0 OOM): `OpenDrawer` hit **100.0% (`D_auc=0.064`, `kp=0.10 cm`, zero ghosting)**; `PickPlaceCube6DoF` picked cube cleanly (`kp=3.58 cm`, `31.2%` peak) but oscillated at 12.7M/19.1M; `StackTwoCubes` climbed to `rew=129.3 / ee=9.4 cm` then collapsed at 9.5M into floor. | Applied Pilot v3 stability fix: added **`max_grad_norm=1.0`**, tuned fixed `(256,256,256)` PPO defaults to `lr=5e-4, entropy=1e-2, num_minibatches=8`, bounded `PickPlaceCube6DoF` yaw to reachable `±90°`, and added `SortTwoCubes` ($M=2$) to validate multi-object Method A. |
+| 2026-11-28 | Audited Pilot v3 on Colab L4 (`PickPlaceCube6DoF` jumped to **65.6% peak / 60.4% final, `kp=2.71 cm`** and still rising at 20M; `SortTwoCubes` reached `ee=4.5 cm` then collapsed at 18M; `StackTwoCubes` pushed blue cube next to pad; 5,000+ Warp solver overflow warning lines truncated Colab logs). | Applied Pilot v4 global fixes: (1) raised `max_contact_points=32`, `iterations=12`, `ls_iterations=16`, silenced Warp `warn_overflow=0`, and scaled `naconmax = max(24K, 24*num_envs)`; (2) stabilized fixed PPO defaults to `lr=3e-4, ent=3e-3, num_updates_per_batch=4, unroll_length=20, budget_steps=40M` + `best_params.pkl`; (3) bumped L4 `NUM_ENVS=2048` and sped up calibration video rendering (`320×240`, stride-2 / 25 fps). |

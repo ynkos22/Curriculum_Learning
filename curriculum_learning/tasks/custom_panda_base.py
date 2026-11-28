@@ -81,6 +81,46 @@ def _inject_arm_collision_capsules(assets: Dict[str, bytes]) -> Dict[str, bytes]
     return patched
 
 
+def _patch_panda_assets(
+    assets: Dict[str, bytes],
+    *,
+    max_contact_points: int = 32,
+    solver_iterations: int = 12,
+    ls_iterations: int = 16,
+) -> Dict[str, bytes]:
+    """Patch Panda XML assets with arm capsules, multi-object contact budget, and solver limits.
+
+    1. Injects non-self-colliding arm capsules on `link4`–`link7` in `mjx_panda.xml`.
+    2. Raises `max_contact_points` in `mjx_scene.xml` (from DeepMind's single-cube default
+       of 12 to `max_contact_points`, default 32) so M=2 and M=3 multi-object scenes never
+       silently drop finger or object-on-object contacts.
+    3. Raises constraint solver `iterations` and `ls_iterations` in `mjx_scene.xml` so
+       multi-contact grasping converges cleanly instead of slipping or overflowing.
+    """
+    patched = _inject_arm_collision_capsules(assets)
+    if "mjx_scene.xml" in patched:
+        scene_root = ET.fromstring(patched["mjx_scene.xml"].decode("utf-8"))
+
+        opt_el = scene_root.find("option")
+        if opt_el is None:
+            opt_el = ET.SubElement(scene_root, "option")
+        opt_el.set("iterations", str(int(solver_iterations)))
+        opt_el.set("ls_iterations", str(int(ls_iterations)))
+
+        custom_el = scene_root.find("custom")
+        if custom_el is None:
+            custom_el = ET.SubElement(scene_root, "custom")
+        max_cp_el = custom_el.find("numeric[@name='max_contact_points']")
+        if max_cp_el is None:
+            max_cp_el = ET.SubElement(
+                custom_el, "numeric", {"name": "max_contact_points"}
+            )
+        max_cp_el.set("data", str(int(max_contact_points)))
+
+        patched["mjx_scene.xml"] = ET.tostring(scene_root, encoding="utf-8")
+    return patched
+
+
 def _enable_hand_capsule_collisions(mj_model: mujoco.MjModel) -> None:
     """Ensure the Panda hand palm capsule collides with scene objects/obstacles."""
     gid = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_GEOM, "hand_capsule")
@@ -145,9 +185,13 @@ class MethodACustomPandaEnv(mjx_env.MjxEnv, abc.ABC):
         naconmax: int = 24 * 1024,
         naccdmax: Optional[int] = None,
         njmax: int = 128,
+        max_contact_points: int = 32,
+        solver_iterations: int = 12,
+        ls_iterations: int = 16,
         mj_model_hook: Optional[Callable[[mujoco.MjModel], None]] = None,
     ):
         resolved_impl = resolve_impl(impl)
+        resolved_naccdmax = int(naconmax) if naccdmax is None else int(naccdmax)
         cfg = config_dict.create(
             ctrl_dt=float(ctrl_dt),
             sim_dt=float(sim_dt),
@@ -156,25 +200,46 @@ class MethodACustomPandaEnv(mjx_env.MjxEnv, abc.ABC):
             action_scale=float(action_scale),
             impl=resolved_impl,
             naconmax=int(naconmax),
+            naccdmax=resolved_naccdmax,
             njmax=int(njmax),
+            max_contact_points=int(max_contact_points),
+            solver_iterations=int(solver_iterations),
+            ls_iterations=int(ls_iterations),
         )
         super().__init__(cfg)
 
         self._xml_path = str(xml_path)
-        self._model_assets = _inject_arm_collision_capsules(panda.get_assets())
+        self._model_assets = _patch_panda_assets(
+            panda.get_assets(),
+            max_contact_points=max_contact_points,
+            solver_iterations=solver_iterations,
+            ls_iterations=ls_iterations,
+        )
         mj_model = mujoco.MjModel.from_xml_string(
             xml_string, assets=self._model_assets
         )
         mj_model.opt.timestep = self.sim_dt
+        mj_model.opt.iterations = int(solver_iterations)
+        mj_model.opt.ls_iterations = int(ls_iterations)
         _enable_hand_capsule_collisions(mj_model)
         if mj_model_hook is not None:
             mj_model_hook(mj_model)
 
         self._mj_model = mj_model
-        self._mjx_model = mjx.put_model(mj_model, impl=resolved_impl)
+        mjx_model = mjx.put_model(mj_model, impl=resolved_impl)
+        # Silence MuJoCo Warp solver/linesearch overflow stdout spam so Colab logs stay clean.
+        if resolved_impl == "warp":
+            opt_impl = getattr(mjx_model.opt, "_impl", None)
+            if opt_impl is not None and hasattr(opt_impl, "warn_overflow"):
+                mjx_model = mjx_model.replace(
+                    opt=mjx_model.opt.replace(
+                        _impl=opt_impl.replace(warn_overflow=0)
+                    )
+                )
+        self._mjx_model = mjx_model
         self._action_scale = float(action_scale)
         self._naconmax = int(naconmax)
-        self._naccdmax = int(naccdmax) if naccdmax is not None else None
+        self._naccdmax = resolved_naccdmax
         self._njmax = int(njmax)
 
         # Introspect Franka Panda proprioceptive indices & TCP site.

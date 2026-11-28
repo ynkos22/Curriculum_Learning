@@ -159,6 +159,54 @@ class TestPhase1Pipeline(unittest.TestCase):
         mujoco.mj_forward(m, d)
         self.assertAlmostEqual(float(d.site_xpos[handle_sid][0]), 0.35, places=3)
 
+    def test_pilot_v4_contact_budget_solver_and_defaults(self):
+        import inspect
+        import mujoco
+        from curriculum_learning.tasks import make_task
+        from curriculum_learning.train_baseline import render_rollout_frames, train_baseline
+        from scripts.run_calibration_sweep import build_arg_parser
+
+        # Verify patched mjx_scene.xml contact cap (32) and solver iterations (12/16)
+        for name in ("OpenDrawer", "PickPlaceCube6DoF", "SortTwoCubes", "StackTwoCubes"):
+            env = make_task(name, impl="jax", naconmax=49152, naccdmax=49152)
+            m = env.mj_model
+            self.assertEqual(int(m.opt.iterations), 12, f"{name} opt.iterations != 12")
+            self.assertEqual(int(m.opt.ls_iterations), 16, f"{name} opt.ls_iterations != 16")
+            num_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_NUMERIC, "max_contact_points")
+            self.assertGreaterEqual(num_id, 0, f"{name} missing max_contact_points numeric")
+            adr = int(m.numeric_adr[num_id])
+            self.assertEqual(int(m.numeric_data[adr]), 32, f"{name} max_contact_points != 32")
+            self.assertEqual(env._naconmax, 49152)
+            self.assertEqual(env._naccdmax, 49152)
+
+        # Verify frozen Pilot v4 PPO & video rendering defaults
+        sig = inspect.signature(train_baseline)
+        self.assertEqual(sig.parameters["num_timesteps"].default, 40_000_000)
+        self.assertEqual(sig.parameters["num_evals"].default, 40)
+        self.assertAlmostEqual(sig.parameters["learning_rate"].default, 3e-4)
+        self.assertAlmostEqual(sig.parameters["entropy_cost"].default, 3e-3)
+        self.assertEqual(sig.parameters["num_updates_per_batch"].default, 4)
+        self.assertEqual(sig.parameters["unroll_length"].default, 20)
+        self.assertEqual(sig.parameters["video_width"].default, 320)
+        self.assertEqual(sig.parameters["video_height"].default, 240)
+        self.assertEqual(sig.parameters["video_stride"].default, 2)
+        self.assertIn("render_stride", inspect.signature(render_rollout_frames).parameters)
+
+        args = build_arg_parser().parse_args([])
+        self.assertEqual(args.budget_steps, 40_000_000)
+        self.assertEqual(args.num_evals, 40)
+        self.assertAlmostEqual(args.learning_rate, 3e-4)
+        self.assertAlmostEqual(args.entropy_cost, 3e-3)
+        self.assertEqual(args.num_updates_per_batch, 4)
+        self.assertEqual(args.unroll_length, 20)
+
+        # Verify best_params.pkl atomic persistence
+        with tempfile.TemporaryDirectory() as tmp:
+            logger = ExperimentLogger(Path(tmp) / "run")
+            best_path = logger.save_best_params({"w": [1.0, 2.0]})
+            self.assertEqual(best_path.name, "best_params.pkl")
+            self.assertTrue(best_path.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

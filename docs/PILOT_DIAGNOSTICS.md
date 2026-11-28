@@ -10,9 +10,9 @@ This document records every technical, physical, and algorithmic issue discovere
 |---|---:|---|---|---|
 | `PushCubeShort` | 1 | Solved cleanly (5M, `impl="jax"`, T4) | *(Not re-run in v2)* | *(Pending full sweep)* |
 | `OpenDrawer` | 1 | `96.9%`, **invalid physics** (arm ghosted through shelf) | **`100.0%` sustained, `D_auc=0.064`, `kp=0.10 cm`** (early-stopped at 4.26M; **visually clean, zero ghosting!**) | *(Already validated in v2)* |
-| `PickPlaceCube6DoF` | 1 | `35.9%`, `kp=3.29 cm` (still climbing at 10M) | **`27.6%` final / `31.2%` peak, `D_auc=0.805`, `kp=3.58–4.23 cm`** (picked cube cleanly into aerial target; oscillated at 12.7M & 19.1M from unclipped `lr=1e-3`) | *(Pending v3 run, reachable `±90°` yaw)* |
-| `SortTwoCubes` | 2 | *(Added in v3)* | *(Added in v3)* | *(Pending v3 run)* |
-| `StackTwoCubes` | 2 | `0.0%`; froze at `ee=3.26 cm`; CUDA OOM at `NUM_ENVS=1024` | **`0.0%`, `D_auc=1.000`** (no OOM; climbed to `rew=129.3 / ee=9.4 cm` by 7.4M, then collapsed at 9.5M into floor under unclipped `lr=1e-3`) | *(Pending v3 run)* |
+| `PickPlaceCube6DoF` | 1 | `35.9%`, `kp=3.29 cm` (still climbing at 10M) | **`27.6%` final / `31.2%` peak, `D_auc=0.805`, `kp=3.58–4.23 cm`** (picked cube cleanly into aerial target; oscillated at 12.7M & 19.1M from unclipped `lr=1e-3`) | **`60.4%` final / `65.6%` peak, `D_auc=0.706`, `T_50=14.9M`, `kp=2.71 cm`** (201.6 s on L4; climbed cleanly, minor dip to 54.7% at 19M, still rising at 20M) |
+| `SortTwoCubes` | 2 | *(Added in v3)* | *(Added in v3)* | **`0.0%`, `D_auc=1.000`, `kp=20.11 cm`, `ee=46.8 cm`** (157.2 s on L4; climbed to `rew=71.9 / ee=4.5–5.8 cm` through 17M, then **collapsed at 18M–19M**) |
+| `StackTwoCubes` | 2 | `0.0%`; froze at `ee=3.26 cm`; CUDA OOM at `NUM_ENVS=1024` | **`0.0%`, `D_auc=1.000`** (no OOM; climbed to `rew=129.3 / ee=9.4 cm` by 7.4M, then collapsed at 9.5M into floor under unclipped `lr=1e-3`) | **`0.0%`, `D_auc=1.000`, `kp=10.36 cm`, `ee=4.3 cm`, `rew=120.7`** (154.5 s on L4; pushed blue cube next to target pad & hovered over it from `t=25%–100%` without lifting) |
 
 ---
 
@@ -97,6 +97,56 @@ This document records every technical, physical, and algorithmic issue discovere
   1. Enabled **`max_grad_norm = 1.0`** globally and stabilized the fixed `(256, 256, 256)` PPO defaults to **`lr = 5e-4`, `entropy_cost = 1e-2`, `num_minibatches = 8`, `discounting = 0.99`, `episode_length = 200`, `budget_steps = 20_000_000`**.
   2. Bounded `PickPlaceCube6DoF` spawn and goal yaw to `[-90°, +90°]` (keeping full `±45°` roll/pitch and 3D aerial target) so every 6-DoF pose is physically single-grasp reachable by Panda's wrist.
   3. Added Task #39 (**`SortTwoCubes`**, $M=2$, `~19 cm` travel per cube) to validate $M=2$ Method A training independently from vertical stacking (`StackTwoCubes`).
+
+---
+
+### Issue 8 — Multi-Object Contact Cap Overflow & Warp Solver Under-Convergence (Pilot v3)
+* **Category:** Simulator / Contact Physics (`mjx_scene.xml`, `custom_panda_base.py`, `stack_two_cubes.py`)
+* **Symptom (observed on Colab L4, `phase1_pilot_v3`):**
+  * Colab stdout was flooded with 5,000+ lines of:
+    * `solver iterations limit reached - please increase iterations beyond 5`
+    * `linesearch iterations limit reached - please increase ls_iterations beyond 8`
+  * Both 2-cube tasks (`SortTwoCubes`, `StackTwoCubes`) failed to grasp/lift cubes reliably (`0.0%` success), whereas the single-cube task (`PickPlaceCube6DoF`) reached `65.6%` peak / `60.4%` final success.
+* **Root Cause:**
+  1. DeepMind's included `mjx_scene.xml` sets `<option iterations="5" ls_iterations="8"/>` and `<numeric data="12" name="max_contact_points"/>`, tuned for a single cube (4 box-floor contacts + up to 8 finger contacts).
+  2. With $M=2$ boxes (`STACK_TWO_CUBES_XML`), the two resting boxes alone consume **8 floor contacts** (`4 + 4`). Adding gripper finger contacts (`+2–4`) and box-on-box stacking contacts (`+4`) requires **14–16 simultaneous contacts**, exceeding `max_contact_points=12` (and future $M=3$ scenes use 12 contacts just sitting on the floor).
+  3. Capping the constraint solver at `5` iterations / `8` line-search iterations during multi-contact grasping leaves contact forces under-converged (slippery/spongy grasps) while spamming console overflow warnings.
+  4. Minor consistency gap: `StackTwoCubesConfig` did not pass `naccdmax` (unlike `SortTwoCubesConfig` and `PickPlaceCube6DoFConfig`).
+* **Global Fix Applied (Pilot v4 — `custom_panda_base.py`, `push_cube_short.py`, `stack_two_cubes.py`, `open_drawer.py`, `train_baseline.py`):**
+  1. Added `_patch_panda_assets()` in `custom_panda_base.py` to raise `max_contact_points` from `12 -> 32`, `iterations` from `5 -> 12`, and `ls_iterations` from `8 -> 16` in `mjx_scene.xml` (and explicitly on `mj_model.opt`), ensuring all $M \in \{1, 2, 3\}$ tasks have headroom for floor + gripper + object-on-object contacts.
+  2. Silenced Warp solver/linesearch overflow stdout spam by setting `mjx_model.opt._impl.warn_overflow = 0` on `"warp"` models (plus a belt-and-suspenders stdout filter in Notebook 02 Cell 4).
+  3. Standardized `naccdmax` across all task configs (`StackTwoCubesConfig`, `OpenDrawerConfig`, `SortTwoCubesConfig`, `PickPlaceCube6DoFConfig`) and dynamically scaled Warp global contact buffers in `train_baseline.py` (`naconmax = max(24K, 24 * num_envs)` for training, `max(4K, 32 * eval_num_episodes)` for eval) so `NUM_ENVS=2048` on L4 (48K contacts) and `4096` on A100 (96K contacts) never overflow `naconmax`.
+
+---
+
+### Issue 9 — Late-Stage PPO Over-Updating, Budget Ceiling & 2-Cube Local Optimum (Pilot v3)
+* **Category:** Baseline PPO Stability, Horizon & Curriculum Benchmark Design
+* **Symptom (from Drive `phase1_pilot_v3` CSVs & keyframe strips):**
+  * **`PickPlaceCube6DoF`**: Improved dramatically over v2 (`65.6%` peak at 18M, `60.4%` final, `kp = 2.71 cm` < 3 cm threshold), confirming that the frozen Method A reward can learn 3D 6-DoF grasping/lifting. Still trending upward at 20M steps, with a late dip to `54.7%` at 19M.
+  * **`SortTwoCubes`**: Learned steady reaching and initial nudging through 17M steps (`ee_dist` 31.5 → 4.5–5.8 cm, `rew` 50.0 → 71.9, `kp_dist` 20.1 → 19.1 cm), then **collapsed sharply at 18M–19M** (`rew` 71.9 → 48.8, `ee_dist` 5.8 → 84.3 cm; final keyframes show the arm stretched flat out to the side ignoring both cubes).
+  * **`StackTwoCubes`**: Reached the blue cube (`ee_dist = 4.3 cm`), pushed it along the table right next to the target zone (`kp_dist` 12.8 → 10.3 cm, `rew` 92.2 → 120.7), and parked over it from `t = 25%` to `100%` without grasping/lifting onto the green cube.
+* **Root Cause:**
+  1. `train_baseline.py` runs `num_updates_per_batch=8` × `num_minibatches=8` = **64 gradient steps per rollout** at a **constant `lr=5e-4`** and high **`entropy_cost=1e-2`**, which still overshoots late in training once policy variance shrinks (`SortTwoCubes` collapse at 18M, `PickPlaceCube6DoF` dip at 19M).
+  2. `unroll_length=10` (0.2 s at `dt=0.02 s`) gives a short GAE bootstrap window for multi-stage pick-lift-place and 2-object tasks.
+  3. `budget_steps=20M` cuts off harder solvable tasks (`PickPlaceCube6DoF`, `SortTwoCubes`) before convergence.
+  4. Only final `params.pkl` is saved (no `best_params.pkl`), so any late-training dip degrades saved rollouts.
+  5. *Scientific note on `StackTwoCubes`*: Vertical 2-cube stacking from scratch is a genuine 5-stage sequential manipulation task (`★★★★`); having the hardest 4–5★ tasks remain difficult or slow under scratch PPO is **expected and desirable** for Phase 2 curriculum transfer, so the frozen Method A reward should **not** be altered until Physics + PPO fixes are validated first.
+* **Global Fix Applied (Pilot v4 — `train_baseline.py`, `logging_utils.py`, `run_calibration_sweep.py`):**
+  1. Stabilized fixed PPO defaults globally across all 50 tasks: **`num_updates_per_batch = 4`**, **`learning_rate = 3e-4`**, **`entropy_cost = 3e-3`**, **`unroll_length = 20`**, **`max_grad_norm = 1.0`**, **`batch_size = 512`**, **`num_minibatches = 8`** (`512 * 8 = 4096`, cleanly divisible by `NUM_ENVS` = `512` on T4, `2048` on L4, and `4096` on A100), **`budget_steps = 40_000_000`**, and **`num_evals = 40`** (1M-step eval resolution, keeping `early_stop_threshold = 0.95` for 3 consecutive evals).
+  2. Added **`best_params.pkl`** checkpointing alongside final `params.pkl` in `ExperimentLogger` / `train_baseline.py` (recording `best_step` and `best_success_rate` in `summary.json` and rendering rollout videos from `best_params`).
+  3. Next step: validate the 3-task pilot (`PickPlaceCube6DoF`, `SortTwoCubes`, `StackTwoCubes`) at `40M` steps in `phase1_pilot_v4/`. **Only if `SortTwoCubes` still plateaus** after Physics + PPO fixes, evaluate a strictly task-agnostic frozen Method A refinement.
+
+---
+
+### Issue 10 — Sweep Wall-Clock Overhead vs. Actual GPU Training Time (Pilot v3)
+* **Category:** 50-Task Calibration Throughput & Compute Planning
+* **Symptom:** Pilot v3 (3 tasks × 1 seed, 20M steps on Colab L4) took ~30 min total wall-clock even though actual PPO training in `summary.csv` was only **~8.5 min total** (`201.6 s` + `157.2 s` + `154.5 s` = `513.3 s`, i.e., **~2.6–3.4 min per task**).
+* **Root Cause:** Massive Warp console warning spam (Issue 8), per-subprocess JAX/Warp startup + JIT compilation, and CPU-side rendering of 200-frame `640×480` videos for every run.
+* **Global Fix Applied (Pilot v4 / 50-Task Sweep — `train_baseline.py`, `sync_notebooks.py`, `run_calibration_sweep.py`):**
+  1. Fixed and silenced Warp solver overflows (Issue 8).
+  2. Bumped Notebook 02 GPU auto-sizing to **`NUM_ENVS = 2048` on L4** (`4096` on A100, `512` on T4) while keeping `batch_size = 512, num_minibatches = 8` (`4096` trajectories/iter, hardware-invariant).
+  3. Sped up `render_rollout_frames()` with `render_stride = 2` (`25 fps`) and `320×240` calibration video resolution (~15–20 s instead of ~140 s per task), rendered only for `seed = 0` via `--render_seed0`.
+  4. Partition the 50-task × 3-seed sweep across resumable Colab Pro shards using `--shard 0/3`, `1/3`, `2/3` in `run_calibration_sweep.py`.
 
 ---
 

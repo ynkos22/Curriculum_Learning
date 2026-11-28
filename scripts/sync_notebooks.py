@@ -113,20 +113,25 @@ if str(REPO_DIR) not in sys.path:
     nb1["cells"][2]["source"] = make_cell2("phase1_calibration").splitlines(keepends=True)
     nb1_path.write_text(json.dumps(nb1, indent=1) + "\n", encoding="utf-8")
 
-    # ---- Build Notebook 02 (Pilot v2 with subprocess VRAM isolation & updated frozen config) ----
+    # ---- Build Notebook 02 (Pilot v4: contact/solver fixes, stabilized 40M PPO, 2048 envs on L4) ----
     nb2_cells = [
         {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "# Hard-Task Hyperparameter Pilot v3 (Method A, Phase 1)\n",
+                "# Hard-Task Hyperparameter Pilot v4 (Method A, Phase 1)\n",
                 "\n",
-                "Validates our **stabilized fixed PPO config** (`max_grad_norm=1.0, lr=5e-4, entropy=1e-2, num_minibatches=8, gamma=0.99, H=200, B=20M`) and **frozen Method A reward** (`alpha=0.10, beta=0.90, k_kp=5.0`) across three challenging tasks (`OpenDrawer` already reached 100.0% / 0.10 cm cleanly in Pilot v2):\n",
+                "Validates our **Pilot v4 physics & PPO fixes** before scaling to all 50 tasks (`OpenDrawer` already reached 100.0% / 0.10 cm cleanly in Pilot v2):\n",
+                "- **Multi-object contact & solver fix:** `max_contact_points=32`, `iterations=12`, `ls_iterations=16`, Warp `warn_overflow=0`, and dynamic `naconmax = max(24K, 24 * NUM_ENVS)`.\n",
+                "- **Stabilized fixed PPO config:** `lr=3e-4, entropy=3e-3, num_updates_per_batch=4, unroll_length=20, max_grad_norm=1.0, batch_size=512, num_minibatches=8, gamma=0.99, H=200, B=40M` (early stop at `>=95%` for 3 consecutive evals) + `best_params.pkl` checkpointing.\n",
+                "- **Fast throughput & rendering:** `NUM_ENVS=2048` on L4 (`4096` on A100, `512` on T4) and `320×240` stride-2 (`25 fps`) rollout videos (~15–20s instead of 140s).\n",
+                "\n",
+                "Pilot tasks (all using strictly frozen Method A `alpha=0.10, beta=0.90, k_kp=5.0`):\n",
                 "1. **`PickPlaceCube6DoF`** (Task #16, `★★★★`, $M=1$) — Wide-workspace 3D pick + reachable 6-DoF orientation.\n",
                 "2. **`SortTwoCubes`** (Task #39, `★★★`, $M=2$) — Multi-object tabletop sorting under Method A.\n",
                 "3. **`StackTwoCubes`** (Task #42, `★★★★`, $M=2$) — Multi-object vertical stacking under Method A.\n",
                 "\n",
-                "Saves into `phase1_pilot_v3/` on Google Drive so Pilot v1 and v2 logs remain untouched for comparison."
+                "Saves into `phase1_pilot_v4/` on Google Drive so Pilot v1, v2, and v3 logs remain untouched for comparison."
             ],
         },
         {
@@ -141,7 +146,7 @@ if str(REPO_DIR) not in sys.path:
             "execution_count": None,
             "metadata": {},
             "outputs": [],
-            "source": make_cell2("phase1_pilot_v3").splitlines(keepends=True),
+            "source": make_cell2("phase1_pilot_v4").splitlines(keepends=True),
         },
         {
             "cell_type": "code",
@@ -149,7 +154,7 @@ if str(REPO_DIR) not in sys.path:
             "metadata": {},
             "outputs": [],
             "source": [
-                "# 3. Smoke-test all 4 registered tasks & print frozen Method A config\n",
+                "# 3. Smoke-test all 5 registered tasks & print frozen Method A config\n",
                 "import jax\n",
                 "import jax.numpy as jnp\n",
                 "from curriculum_learning.rewards import METHOD_A_CONFIG\n",
@@ -163,9 +168,10 @@ if str(REPO_DIR) not in sys.path:
                 "    env = make_task(name, impl=IMPL)\n",
                 "    s = jax.jit(env.reset)(jax.random.PRNGKey(0))\n",
                 "    ns = jax.jit(env.step)(s, jnp.zeros(env.action_size, dtype=jnp.float32))\n",
+                "    m = env.mj_model\n",
                 "    print(\n",
                 "        f\"{name:20s} | M={TASK_METADATA[name]['num_entities']} | \"\n",
-                "        f\"obs={s.obs.shape} | act={env.action_size} | \"\n",
+                "        f\"obs={s.obs.shape} | iter={m.opt.iterations}/{m.opt.ls_iterations} | \"\n",
                 "        f\"init_kp={float(s.metrics['keypoint_dist'])*100:5.2f} cm | \"\n",
                 "        f\"step1_r={float(ns.reward):.4f}\"\n",
                 "    )\n",
@@ -179,11 +185,11 @@ if str(REPO_DIR) not in sys.path:
             "metadata": {},
             "outputs": [],
             "source": [
-                "# 4. Run the Hard-Task Pilot v2 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
+                "# 4. Run the Hard-Task Pilot v4 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
                 "import subprocess\n",
                 "import sys\n",
                 "\n",
-                "# Auto-size NUM_ENVS based on GPU VRAM (512 on T4, 1024 on L4, 2048 on A100)\n",
+                "# Auto-size NUM_ENVS based on GPU VRAM (512 on T4, 2048 on L4, 4096 on A100)\n",
                 "def _pick_num_envs() -> int:\n",
                 "    try:\n",
                 "        out = subprocess.check_output(\n",
@@ -192,18 +198,18 @@ if str(REPO_DIR) not in sys.path:
                 "        ).strip().splitlines()[0]\n",
                 "        vram_gb = float(out) / 1024.0\n",
                 "        if vram_gb >= 32:\n",
-                "            return 2048\n",
+                "            return 4096\n",
                 "        if vram_gb >= 20:\n",
-                "            return 1024\n",
+                "            return 2048\n",
                 "        return 512\n",
                 "    except Exception:\n",
                 "        return 512\n",
                 "\n",
                 "PILOT_TASKS = [\"PickPlaceCube6DoF\", \"SortTwoCubes\", \"StackTwoCubes\"]\n",
                 "NUM_ENVS = _pick_num_envs()\n",
-                "BUDGET_STEPS = 20_000_000\n",
+                "BUDGET_STEPS = 40_000_000\n",
                 "EPISODE_LENGTH = 200\n",
-                "NUM_EVALS = 20\n",
+                "NUM_EVALS = 40\n",
                 "print(f\"Auto-selected NUM_ENVS={NUM_ENVS} | BUDGET_STEPS={BUDGET_STEPS:,d} | EPISODE_LENGTH={EPISODE_LENGTH}\")\n",
                 "\n",
                 "cmd = [\n",
@@ -217,22 +223,35 @@ if str(REPO_DIR) not in sys.path:
                 "    \"--num_envs\", str(NUM_ENVS),\n",
                 "    \"--episode_length\", str(EPISODE_LENGTH),\n",
                 "    \"--num_evals\", str(NUM_EVALS),\n",
-                "    \"--learning_rate\", \"5e-4\",\n",
+                "    \"--learning_rate\", \"3e-4\",\n",
                 "    \"--discounting\", \"0.99\",\n",
-                "    \"--entropy_cost\", \"1e-2\",\n",
+                "    \"--entropy_cost\", \"3e-3\",\n",
                 "    \"--batch_size\", \"512\",\n",
                 "    \"--num_minibatches\", \"8\",\n",
+                "    \"--num_updates_per_batch\", \"4\",\n",
+                "    \"--unroll_length\", \"20\",\n",
                 "    \"--max_grad_norm\", \"1.0\",\n",
                 "    \"--impl\", \"auto\",\n",
                 "    \"--render_seed0\",\n",
                 "]\n",
                 "\n",
-                "# Stream live output line-by-line while running each task in its own clean CUDA subprocess\n",
+                "# Stream live output line-by-line (filtering any residual Warp overflow spam as fallback)\n",
+                "_SPAM_PREFIXES = (\n",
+                "    \"solver iterations limit reached\",\n",
+                "    \"linesearch iterations limit reached\",\n",
+                "    \"To disable the print warning:\",\n",
+                ")\n",
+                "suppressed_warnings = 0\n",
                 "proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)\n",
                 "assert proc.stdout is not None\n",
                 "for line in proc.stdout:\n",
+                "    if line.lstrip().startswith(_SPAM_PREFIXES):\n",
+                "        suppressed_warnings += 1\n",
+                "        continue\n",
                 "    print(line, end=\"\")\n",
                 "ret = proc.wait()\n",
+                "if suppressed_warnings > 0:\n",
+                "    print(f\"\\n[Note] Filtered {suppressed_warnings:,d} residual Warp solver warning lines from stdout.\")\n",
                 "if ret != 0:\n",
                 "    raise RuntimeError(f\"Sweep exited with code {ret}\")\n",
             ],
@@ -259,7 +278,7 @@ if str(REPO_DIR) not in sys.path:
                 "    axes[0].plot(df[\"step\"] / 1e6, df[\"episode_success_rate\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "    axes[1].plot(df[\"step\"] / 1e6, df[\"mean_final_kp_dist_m\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "\n",
-                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v3\")\n",
+                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v4\")\n",
                 "axes[0].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[0].set_ylabel(\"Success Rate (%)\")\n",
                 "axes[0].set_ylim(-5, 105)\n",
@@ -267,7 +286,7 @@ if str(REPO_DIR) not in sys.path:
                 "axes[0].legend()\n",
                 "axes[0].grid(True, alpha=0.3)\n",
                 "\n",
-                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v3\")\n",
+                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v4\")\n",
                 "axes[1].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[1].set_ylabel(\"Keypoint Error (cm)\")\n",
                 "axes[1].axhline(3.0, color=\"red\", linestyle=\"--\", alpha=0.7, label=\"Success tol (3 cm)\")\n",
@@ -300,7 +319,9 @@ if str(REPO_DIR) not in sys.path:
                 "    if strip_path.is_file():\n",
                 "        display(Image(filename=str(strip_path)))\n",
                 "    if vid_path.is_file():\n",
-                "        media.show_video(media.read_video(str(vid_path)), fps=50)\n",
+                "        vid = media.read_video(str(vid_path))\n",
+                "        fps = getattr(getattr(vid, \"metadata\", None), \"fps\", 25) or 25\n",
+                "        media.show_video(vid, fps=fps)\n",
                 "    else:\n",
                 "        print(f\"No video found for {task_name} at {vid_path}\")\n",
             ],
@@ -321,8 +342,8 @@ if str(REPO_DIR) not in sys.path:
     nb2_path = REPO / "notebooks" / "02_hard_tasks_pilot.ipynb"
     nb2_path.write_text(json.dumps(nb2, indent=1) + "\n", encoding="utf-8")
 
-    compile(make_cell2("phase1_pilot_v2"), "<cell2>", "exec")
-    print("Synced 01_baseline_push_cube_short.ipynb and updated 02_hard_tasks_pilot.ipynb (Pilot v2).")
+    compile(make_cell2("phase1_pilot_v4"), "<cell2>", "exec")
+    print("Synced 01_baseline_push_cube_short.ipynb and updated 02_hard_tasks_pilot.ipynb (Pilot v4).")
 
 
 if __name__ == "__main__":

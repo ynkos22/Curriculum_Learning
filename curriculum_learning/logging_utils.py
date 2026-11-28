@@ -287,6 +287,7 @@ class ExperimentLogger:
         self.history_path = self.run_dir / "history.csv"
         self.summary_path = self.run_dir / "summary.json"
         self.params_path = self.run_dir / "params.pkl"
+        self.best_params_path = self.run_dir / "best_params.pkl"
 
     def reset_history(self) -> None:
         """Remove any stale partial `history.csv` before starting a fresh run."""
@@ -324,8 +325,8 @@ class ExperimentLogger:
         _atomic_write_text(self.summary_path, payload)
         return self.summary_path
 
-    def save_params(self, params: Any) -> Path:
-        """Atomically save policy parameters to `run_dir / params.pkl`."""
+    def save_params(self, params: Any, filename: str = "params.pkl") -> Path:
+        """Atomically save policy parameters to `run_dir / filename`."""
         host_params = params
         try:
             import jax
@@ -333,9 +334,14 @@ class ExperimentLogger:
             host_params = jax.device_get(params)
         except Exception:
             host_params = params
+        target_path = self.params_path if filename == "params.pkl" else (self.run_dir / filename)
         payload = pickle.dumps(host_params, protocol=pickle.HIGHEST_PROTOCOL)
-        _atomic_write_bytes(self.params_path, payload)
-        return self.params_path
+        _atomic_write_bytes(target_path, payload)
+        return target_path
+
+    def save_best_params(self, params: Any) -> Path:
+        """Atomically save best-checkpoint policy parameters to `run_dir / best_params.pkl`."""
+        return self.save_params(params, filename="best_params.pkl")
 
 
 def is_run_complete(run_dir: Path | str) -> bool:

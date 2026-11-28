@@ -273,6 +273,7 @@ def render_rollout_frames(
     camera: Optional[str] = None,
     height: int = 480,
     width: int = 640,
+    render_stride: int = 1,
 ) -> Tuple[List[np.ndarray], Dict[str, float]]:
     """Roll out one deterministic episode and render RGB frames."""
     import jax
@@ -294,14 +295,20 @@ def render_rollout_frames(
         trajectory.append(state)
         total_reward += float(state.reward)
 
+    stride = max(1, int(render_stride))
+    render_traj = trajectory[::stride]
+    if render_traj[-1] is not trajectory[-1]:
+        render_traj.append(trajectory[-1])
+
     render_kwargs: Dict[str, Any] = {"height": height, "width": width}
     if camera is not None:
         render_kwargs["camera"] = camera
-    frames = env.render(trajectory, **render_kwargs)
+    frames = env.render(render_traj, **render_kwargs)
     stats = {
         "episode_reward": total_reward,
         "final_success": float(state.metrics["success"]),
         "final_keypoint_dist_m": float(state.metrics["keypoint_dist"]),
+        "render_stride": stride,
     }
     return frames, stats
 
@@ -347,9 +354,28 @@ def _ensure_brax_jax_compat() -> None:
     jax.device_put_replicated = _device_put_replicated
 
 
-def _make_task_safe(task_name: str, impl: str = "auto") -> Any:
-    """Instantiate a task passing `impl` when supported, with safe fallback."""
+def _make_task_safe(
+    task_name: str,
+    impl: str = "auto",
+    naconmax: Optional[int] = None,
+    naccdmax: Optional[int] = None,
+) -> Any:
+    """Instantiate a task passing `impl` and optional Warp contact budgets when supported."""
     from curriculum_learning.tasks import make_task
+
+    extra_kwargs: Dict[str, Any] = {}
+    if naconmax is not None:
+        extra_kwargs["naconmax"] = int(naconmax)
+    if naccdmax is not None:
+        extra_kwargs["naccdmax"] = int(naccdmax)
+
+    if extra_kwargs:
+        try:
+            return make_task(task_name, impl=impl, **extra_kwargs)
+        except TypeError as exc:
+            msg = str(exc)
+            if "naconmax" not in msg and "naccdmax" not in msg and "unexpected keyword" not in msg:
+                raise
 
     try:
         return make_task(task_name, impl=impl)
@@ -415,17 +441,17 @@ def _extract_task_metadata(task_name: str, env: Any) -> Tuple[str, int]:
 
 def train_baseline(
     task_name: str = "PushCubeShort",
-    num_timesteps: int = 20_000_000,
+    num_timesteps: int = 40_000_000,
     num_envs: int = 512,
     episode_length: int = 200,
-    num_evals: int = 20,
-    learning_rate: float = 5e-4,
+    num_evals: int = 40,
+    learning_rate: float = 3e-4,
     batch_size: int = 512,
     num_minibatches: int = 8,
-    num_updates_per_batch: int = 8,
-    unroll_length: int = 10,
+    num_updates_per_batch: int = 4,
+    unroll_length: int = 20,
     discounting: float = 0.99,
-    entropy_cost: float = 1e-2,
+    entropy_cost: float = 3e-3,
     max_grad_norm: Optional[float] = 1.0,
     seed: int = 0,
     output_dir: Optional[str] = None,
@@ -436,6 +462,9 @@ def train_baseline(
     early_stop_consecutive: int = 3,
     jax_cache_dir: Optional[str] = None,
     save_video: bool = False,
+    video_width: int = 320,
+    video_height: int = 240,
+    video_stride: int = 2,
     phase_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Train a baseline Brax PPO policy on a Method A task and evaluate it."""
@@ -452,8 +481,16 @@ def train_baseline(
     from brax.training.agents.ppo import train as ppo
     from mujoco_playground import wrapper
 
-    env = _make_task_safe(task_name, impl=impl)
-    eval_env = _make_task_safe(task_name, impl=impl)
+    # Scale Warp global contact buffers with parallel world count (>=24 contacts/env for M=2,3).
+    train_naconmax = max(24 * 1024, 24 * int(num_envs))
+    eval_naconmax = max(4 * 1024, 32 * int(eval_num_episodes))
+
+    env = _make_task_safe(
+        task_name, impl=impl, naconmax=train_naconmax, naccdmax=train_naconmax
+    )
+    eval_env = _make_task_safe(
+        task_name, impl=impl, naconmax=eval_naconmax, naccdmax=eval_naconmax
+    )
 
     skill_family, num_entities = _extract_task_metadata(task_name, eval_env)
 
@@ -511,6 +548,9 @@ def train_baseline(
     consecutive_solved = 0
     latest_make_policy: Any = None
     latest_params: Any = None
+    best_params: Any = None
+    best_score: Tuple[float, float] = (-1.0, -float("inf"))
+    best_step: int = 0
 
     def policy_params_fn(
         current_step: int,
@@ -518,6 +558,7 @@ def train_baseline(
         params: Any,
     ) -> None:
         nonlocal jit_eval_fn, consecutive_solved, latest_make_policy, latest_params
+        nonlocal best_params, best_score, best_step
         latest_make_policy = make_policy
         latest_params = params
 
@@ -547,6 +588,12 @@ def train_baseline(
         history.append(row)
         if logger is not None:
             logger.append_history(row)
+
+        score = (row["episode_success_rate"], row["eval_reward"])
+        if score > best_score:
+            best_score = score
+            best_step = int(current_step)
+            best_params = jax.device_get(params)
 
         print(
             f"[{elapsed:6.1f}s] {task_name} s{seed} step={int(current_step):>9,d} | "
@@ -614,6 +661,8 @@ def train_baseline(
         "skill_family": skill_family,
         "num_entities": num_entities,
         "seed": int(seed),
+        "best_step": int(best_step),
+        "best_success_rate": float(best_score[0]) if best_params is not None else 0.0,
         **calibration_summary,
     }
 
@@ -671,6 +720,8 @@ def train_baseline(
 
     if logger is not None:
         logger.save_params(params)
+        if best_params is not None:
+            logger.save_best_params(best_params)
         logger.write_summary(summary_payload)
         print(f"Saved calibration artifacts to {logger.run_dir}", flush=True)
 
@@ -678,26 +729,36 @@ def train_baseline(
             try:
                 import mediapy as media
 
+                render_params = best_params if best_params is not None else params
                 frames, video_stats = render_rollout_frames(
                     env=eval_env,
                     make_inference_fn=make_inference_fn,
-                    params=params,
+                    params=render_params,
                     episode_length=episode_length,
                     seed=int(seed),
+                    height=video_height,
+                    width=video_width,
+                    render_stride=video_stride,
                 )
-                fps = 30
+                stride = max(1, int(video_stride))
+                fps = max(1, int(round(30.0 / stride)))
                 try:
                     dt = float(eval_env.dt)
                     if dt > 0:
-                        fps = max(1, int(round(1.0 / dt)))
+                        fps = max(1, int(round(1.0 / (dt * stride))))
                 except Exception:
-                    fps = 30
+                    fps = max(1, int(round(30.0 / stride)))
                 video_path = logger.run_dir / "rollout.mp4"
                 media.write_video(str(video_path), frames, fps=fps)
                 filmstrip_path = logger.run_dir / "rollout_keyframes.png"
-                save_rollout_filmstrip(frames, filmstrip_path, title=f"{task_name} (seed {seed})")
+                save_rollout_filmstrip(
+                    frames,
+                    filmstrip_path,
+                    title=f"{task_name} (seed {seed}, best@{best_step/1e6:.1f}M)",
+                )
                 print(
-                    f"Saved rollout video & keyframe strip to {logger.run_dir} "
+                    f"Saved rollout video ({video_width}x{video_height}@{fps}fps, stride={stride}) "
+                    f"& keyframe strip to {logger.run_dir} "
                     f"(reward={video_stats['episode_reward']:.2f}, "
                     f"final_success={video_stats['final_success']:.0f})",
                     flush=True,
@@ -724,17 +785,17 @@ def train_baseline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train baseline PPO on a Method A task.")
     parser.add_argument("--task", type=str, default="PushCubeShort")
-    parser.add_argument("--num_timesteps", type=int, default=20_000_000)
+    parser.add_argument("--num_timesteps", type=int, default=40_000_000)
     parser.add_argument("--num_envs", type=int, default=512)
     parser.add_argument("--episode_length", type=int, default=200)
-    parser.add_argument("--num_evals", type=int, default=20)
-    parser.add_argument("--learning_rate", type=float, default=5e-4)
+    parser.add_argument("--num_evals", type=int, default=40)
+    parser.add_argument("--learning_rate", type=float, default=3e-4)
     parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_minibatches", type=int, default=8)
-    parser.add_argument("--num_updates_per_batch", type=int, default=8)
-    parser.add_argument("--unroll_length", type=int, default=10)
+    parser.add_argument("--num_updates_per_batch", type=int, default=4)
+    parser.add_argument("--unroll_length", type=int, default=20)
     parser.add_argument("--discounting", type=float, default=0.99)
-    parser.add_argument("--entropy_cost", type=float, default=1e-2)
+    parser.add_argument("--entropy_cost", type=float, default=3e-3)
     parser.add_argument("--max_grad_norm", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output_dir", type=str, default=None)

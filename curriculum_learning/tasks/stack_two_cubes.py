@@ -73,6 +73,7 @@ class StackTwoCubesConfig:
     action_scale: float = 0.04
     impl: str = "auto"
     naconmax: int = 24 * 1024
+    naccdmax: int = 24 * 1024
     njmax: int = 128
 
 
@@ -88,6 +89,8 @@ class StackTwoCubes(MethodACustomPandaEnv):
         self,
         task_config: Optional[StackTwoCubesConfig] = None,
         impl: str = "auto",
+        naconmax: Optional[int] = None,
+        naccdmax: Optional[int] = None,
     ):
         cfg = task_config or StackTwoCubesConfig()
         effective_impl = (
@@ -102,7 +105,8 @@ class StackTwoCubes(MethodACustomPandaEnv):
             episode_length=cfg.episode_length,
             action_scale=cfg.action_scale,
             impl=effective_impl,
-            naconmax=cfg.naconmax,
+            naconmax=(cfg.naconmax if naconmax is None else int(naconmax)),
+            naccdmax=(cfg.naccdmax if naccdmax is None else int(naccdmax)),
             njmax=cfg.njmax,
         )
 

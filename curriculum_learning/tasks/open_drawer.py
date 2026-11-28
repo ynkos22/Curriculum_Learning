@@ -90,6 +90,7 @@ class OpenDrawerConfig:
     action_scale: float = 0.04
     impl: str = "auto"
     naconmax: int = 24 * 1024
+    naccdmax: int = 24 * 1024
     njmax: int = 128
 
 
@@ -105,6 +106,8 @@ class OpenDrawer(MethodACustomPandaEnv):
         self,
         task_config: Optional[OpenDrawerConfig] = None,
         impl: str = "auto",
+        naconmax: Optional[int] = None,
+        naccdmax: Optional[int] = None,
     ):
         cfg = task_config or OpenDrawerConfig()
         effective_impl = (
@@ -119,7 +122,8 @@ class OpenDrawer(MethodACustomPandaEnv):
             episode_length=cfg.episode_length,
             action_scale=cfg.action_scale,
             impl=effective_impl,
-            naconmax=cfg.naconmax,
+            naconmax=(cfg.naconmax if naconmax is None else int(naconmax)),
+            naccdmax=(cfg.naccdmax if naccdmax is None else int(naccdmax)),
             njmax=cfg.njmax,
         )
 

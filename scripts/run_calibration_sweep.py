@@ -126,14 +126,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--budget_steps",
         type=int,
-        default=20_000_000,
+        default=40_000_000,
         help="Total environment steps budget per (task, seed) run.",
     )
     parser.add_argument(
         "--num_envs",
         type=int,
         default=512,
-        help="Number of parallel PPO environments (512 for T4, 1024 for L4, 2048 for A100).",
+        help="Number of parallel PPO environments (512 for T4, 2048 for L4, 4096 for A100).",
     )
     parser.add_argument(
         "--episode_length",
@@ -141,16 +141,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=200,
         help="Episode horizon length.",
     )
-    parser.add_argument("--learning_rate", type=float, default=5e-4)
+    parser.add_argument("--learning_rate", type=float, default=3e-4)
     parser.add_argument("--discounting", type=float, default=0.99)
-    parser.add_argument("--entropy_cost", type=float, default=1e-2)
+    parser.add_argument("--entropy_cost", type=float, default=3e-3)
     parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_minibatches", type=int, default=8)
+    parser.add_argument("--num_updates_per_batch", type=int, default=4)
+    parser.add_argument("--unroll_length", type=int, default=20)
     parser.add_argument("--max_grad_norm", type=float, default=1.0)
     parser.add_argument(
         "--num_evals",
         type=int,
-        default=20,
+        default=40,
         help="Number of evaluation checkpoints per run.",
     )
     parser.add_argument(
@@ -229,6 +231,10 @@ def _run_job_subprocess(args: argparse.Namespace, task_name: str, seed: int, run
         str(args.batch_size),
         "--num_minibatches",
         str(args.num_minibatches),
+        "--num_updates_per_batch",
+        str(args.num_updates_per_batch),
+        "--unroll_length",
+        str(args.unroll_length),
         "--discounting",
         str(args.discounting),
         "--entropy_cost",
@@ -338,6 +344,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                         learning_rate=args.learning_rate,
                         batch_size=args.batch_size,
                         num_minibatches=args.num_minibatches,
+                        num_updates_per_batch=args.num_updates_per_batch,
+                        unroll_length=args.unroll_length,
                         discounting=args.discounting,
                         entropy_cost=args.entropy_cost,
                         max_grad_norm=(None if args.max_grad_norm <= 0.0 else args.max_grad_norm),
