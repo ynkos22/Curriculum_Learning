@@ -434,7 +434,10 @@ print(f"SHARD={{SHARD or 'all'}} | SEEDS={{SEED_LIST}} | TASKS={{TASKS}} | NUM_E
       f"BUDGET_STEPS={{BUDGET_STEPS:,d}} | RUNS_DIR={{RUNS_DIR}}")
 '''
 
-    cell4_registry = '''# 4. Verify the 50-task registry & list this shard's tasks (no physics compile)
+    cell4_registry = '''# 4. Ensure mujoco_menagerie assets are downloaded, verify registry & list this shard's tasks
+from mujoco_playground._src import mjx_env
+mjx_env.ensure_menagerie_exists()
+
 from curriculum_learning.rewards import METHOD_A_CONFIG
 from curriculum_learning.tasks import TASK_METADATA, TASK_REGISTRY, resolve_impl
 from scripts.run_calibration_sweep import _apply_shard, _parse_shard, _parse_tasks

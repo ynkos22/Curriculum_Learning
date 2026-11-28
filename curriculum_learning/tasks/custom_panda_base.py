@@ -215,6 +215,7 @@ class MethodACustomPandaEnv(mjx_env.MjxEnv, abc.ABC):
         super().__init__(cfg)
 
         self._xml_path = str(xml_path)
+        mjx_env.ensure_menagerie_exists()
         self._model_assets = _patch_panda_assets(
             panda.get_assets(),
             max_contact_points=max_contact_points,
