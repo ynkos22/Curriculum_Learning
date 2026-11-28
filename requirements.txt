@@ -1,0 +1,11 @@
+mujoco>=3.2.0
+mujoco-mjx>=3.2.0
+playground
+brax
+jax
+flax
+optax
+mediapy
+matplotlib
+numpy
+pytest
