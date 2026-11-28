@@ -14,6 +14,14 @@ This document records every technical, physical, and algorithmic issue discovere
 | `SortTwoCubes` | 2 | *(Added in v3)* | *(Added in v3)* | **`0.0%`, `D_auc=1.000`, `kp=20.11 cm`, `ee=46.8 cm`** (157.2 s on L4; climbed to `rew=71.9 / ee=4.5–5.8 cm` through 17M, then **collapsed at 18M–19M**) |
 | `StackTwoCubes` | 2 | `0.0%`; froze at `ee=3.26 cm`; CUDA OOM at `NUM_ENVS=1024` | **`0.0%`, `D_auc=1.000`** (no OOM; climbed to `rew=129.3 / ee=9.4 cm` by 7.4M, then collapsed at 9.5M into floor under unclipped `lr=1e-3`) | **`0.0%`, `D_auc=1.000`, `kp=10.36 cm`, `ee=4.3 cm`, `rew=120.7`** (154.5 s on L4; pushed blue cube next to target pad & hovered over it from `t=25%–100%` without lifting) |
 
+### Summary Table: Pilot v4 through Pilot v8
+
+| Task | $M$ | Pilot v4 (40M, `max_cp=32`, `iter=12/16`, `lr=3e-4`, `updates=4`, `unroll=20`) | Pilot v5 (40M, banked reach `/M`, `lr=4e-4`, `updates=6`, `unroll=10`, `NUM_ENVS=2048`) | Pilot v6 (40M, undiluted `alpha=0.15`, `k_reach=2.0`, `gamma=5e-4`) | Pilot v7 (40M, undiluted `alpha=0.07`, `k_reach=2.0`, `gamma=5e-4`) | Pilot v8 (80M, `alpha=0.08`, `beta=0.92`, `k_reach=3.5`, `gamma=5e-4`) |
+|---|---:|---|---|---|---|---|
+| `PickPlaceCube6DoF` | 1 | `56.2%` peak / `51.6%` final, `kp=3.03 cm` (192 s on A100@4096; under-updated 6.7×) | **`78.1%` peak / `64.6%` final, `D_auc=0.541`, `T_50=14.9M`, `solvable=True`** | *(Validated in v5)* | *(Validated in v5)* | *(Validated in v5)* |
+| `SortTwoCubes` | 2 | `0.0%`, `rew=98.6`, `kp=19.0 cm` (solved Cube 1 by `t=25%`, froze on it; A100@4096 crashed) | `0.0%`, `rew=110.3`, `kp=18.5 cm`, **`ee=25 cm`** (solved Cube 1 by 12M; froze due to action-penalty moat) | `0.0%`, `rew=85.4`, `kp=19.2 cm` (**regressed**: undiluted `alpha=0.15` recreated Cube-1 hover trap) | `0.0%`, `rew=98.6@36M`, `kp=19.0 cm`, **`ee: 15.4 → 3.68 cm`** (solved Cube 1 at 36M & crossed to Cube 2 in final 5M!) | *(Running 80M check on Colab)* |
+| `StackTwoCubes` | 2 | `0.0%`, `rew=129.1`, `kp=12.1 cm` (solved green cube by `t=25%`, froze on it) | *(Not finished before v6)* | *(Skipped after v6 regression)* | *(Deferred pending `SortTwoCubes`)* | *(Deferred pending `SortTwoCubes`)* |
+
 ---
 
 ## Detailed Issue Log
@@ -180,6 +188,19 @@ This document records every technical, physical, and algorithmic issue discovere
   1. Lowered `k_reach` from `5.0 → 2.0` (`sech²` at 29 cm jumps `0.19 → 0.72`, ~4× steeper across the whole table).
   2. Removed `1 / M` dilution on banked reach: `reach_reward = alpha * (num_solved + active_reach)` (full `0.15` uphill slope for every entity on $M = 1, 2, 3$, still 100% cliff-free).
   3. Lowered `gamma` from `0.005 → 0.0005` so the very first 1.5 cm step toward Cube 2 at 30 cm away yields `+0.00324` vs `-0.00015` (**21× uphill**, verified by unit test in `tests/test_method_a.py`).
+
+---
+
+### Issue 13 — Balancing Near-Range Cube-1 Reach vs. Far-Range Cube-2 Traversal (`SortTwoCubes`, Pilots v6–v7 → v8)
+* **Category:** Controlled Reward Calibration (`rewards.py`) & Horizon Budget
+* **Symptom (from Drive `phase1_pilot_v6` & `phase1_pilot_v7`):**
+  * **Pilot v6 (`alpha=0.15` undiluted, `k_reach=2.0`, `gamma=0.0005`):** Regressed on `SortTwoCubes` (`rew=85.4`, neither cube solved). Removing `/ M` doubled the hover reward on Cube 1 (`0.075 → 0.15`), recreating the Issue 2 hover local optimum.
+  * **Pilot v7 (`alpha=0.07` undiluted, `k_reach=2.0`, `gamma=0.0005`):** Eliminated the hover trap and solved Cube 1 (blue) by 36.2M (`rew=98.6`, `ee=15.4 cm`), **then broke the freeze and crossed the table to Cube 2 in the final 5M steps (`ee: 15.4 → 12.7 → 8.4 → 5.9 → 3.68 cm`)**, running out of the 40M step budget right upon reaching Cube 2! *(Because `rollout.mp4` rendered `best_params` from step 36.2M, the video showed the pose right before traversal.)*
+* **Root Cause:**
+  * `alpha=0.07` with `k_reach=2.0` had only `0.07 × 2.0 = 0.14` near-range slope (2.7× weaker than v5's `0.375`), burning 32M of the 40M steps on Cube 1 before starting Cube 2.
+* **Global Fix Applied (Pilot v8 — `rewards.py`, `sync_notebooks.py`):**
+  * Locked balanced Method A constants: **`alpha = 0.08`, `beta = 0.92`, `k_reach = 3.5`, `gamma = 0.0005`** (2× stronger Cube-1 reach than v7 with a `5.75:1` goal-to-reach ratio, while staying **11.6× uphill** at 29 cm toward Cube 2).
+  * Running an **80M-step** (`NUM_EVALS = 40`) verification on `SortTwoCubes` (`phase1_pilot_v8/`).
 
 ---
 
