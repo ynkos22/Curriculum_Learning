@@ -92,6 +92,8 @@ Produces high-DPI `.png` + vector `.pdf` charts (`fig1_difficulty_spectrum`, `fi
 
 ## 4. Experiment & Decision Log
 
+*(For full root-cause breakdowns, evidence, and the Pilot v1 vs. v2 comparison table of every physics, reward, PPO, and VRAM issue uncovered so far, see [PILOT_DIAGNOSTICS.md](PILOT_DIAGNOSTICS.md).)*
+
 | Date | Milestone / Decision | Outcome / Notes |
 |---|---|---|
 | 2026-11-27 | Selected Franka Emika Panda in MuJoCo MJX (`playground<1.0`) + Brax PPO for GPU-parallel meta-learning on Colab Pro. | Pinned `playground<1.0` & `mujoco<4.0` (v1.1+ moved to `reaf`/`mujoco-warp`); added JAX ≥ 0.11 `device_put_replicated` shim for Brax 0.14.2. |
