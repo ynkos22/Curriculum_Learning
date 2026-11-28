@@ -33,8 +33,8 @@ NUM_KEYPOINTS = 4       # Origin + 3 orthogonal axis tips
 class MethodARewardConfig:
     """Strictly frozen reward constants shared across all 50 tasks."""
 
-    alpha: float = 0.10         # Reach weight toward nearest unsolved entity (9:1 vs beta prevents M>=2 hover trap)
-    beta: float = 0.90          # Mean keypoint progress weight across M entities
+    alpha: float = 0.15         # Banked reach weight across M entities (5.7:1 vs beta; cliff-free on M>=2)
+    beta: float = 0.85          # Mean keypoint progress weight across M entities
     gamma: float = 0.005        # Mean L2 action penalty weight
     k_reach: float = 5.0        # Reach tanh steepness (1/m)
     k_kp: float = 5.0           # Keypoint distance tanh steepness (1/m; smooth gradient 0-40 cm)
@@ -154,19 +154,26 @@ def compute_method_a_reward(
     is_active = mask > 0.5
     num_active = xp.maximum(xp.sum(mask), 1.0)
 
-    # 1. Per-entity keypoint distance (meters)
+    # 1. Per-entity keypoint distance (meters) and solved status
     kp_dists = compute_entity_keypoint_dists(obj_keypoints, goal_keypoints, xp=xp)
-
-    # 2. Reach toward nearest active *unsolved* entity (fallback to all active if solved)
-    is_unsolved = is_active & (kp_dists >= cfg.success_tol)
+    is_solved = is_active & (kp_dists < cfg.success_tol)
+    is_unsolved = is_active & (~is_solved)
+    num_solved = xp.sum(xp.asarray(is_solved, dtype=xp.float32))
     any_unsolved = xp.any(is_unsolved)
+
+    # 2. Banked, strictly monotonic reach toward nearest active *unsolved* entity.
+    #    Each solved entity permanently banks 1.0 in the reach numerator so crossing
+    #    success_tol never creates a negative reward cliff on M>=2 tasks.
     reach_candidates = xp.where(any_unsolved, is_unsolved, is_active)
 
     ee_diff = grasp_positions - ee_pos[None, :]
     ee_dists = xp.sqrt(xp.sum(ee_diff * ee_diff, axis=-1) + 1e-12)
     masked_ee_dists = xp.where(reach_candidates, ee_dists, 1e6)
     min_ee_dist = xp.min(masked_ee_dists)
-    reach_reward = cfg.alpha * (1.0 - xp.tanh(cfg.k_reach * min_ee_dist))
+    active_reach = xp.where(
+        any_unsolved, 1.0 - xp.tanh(cfg.k_reach * min_ee_dist), 0.0
+    )
+    reach_reward = cfg.alpha * ((num_solved + active_reach) / num_active)
 
     # 3. Mean keypoint progress across all M active entities
     per_entity_goal = (1.0 - xp.tanh(cfg.k_kp * kp_dists)) * mask

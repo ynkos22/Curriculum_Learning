@@ -179,14 +179,18 @@ class TestPhase1Pipeline(unittest.TestCase):
             self.assertEqual(env._naconmax, 49152)
             self.assertEqual(env._naccdmax, 49152)
 
-        # Verify frozen Pilot v4 PPO & video rendering defaults
+        # Verify frozen Pilot v5 PPO, Method A & video rendering defaults
+        from curriculum_learning.rewards import METHOD_A_CONFIG
+
+        self.assertAlmostEqual(METHOD_A_CONFIG.alpha, 0.15)
+        self.assertAlmostEqual(METHOD_A_CONFIG.beta, 0.85)
         sig = inspect.signature(train_baseline)
         self.assertEqual(sig.parameters["num_timesteps"].default, 40_000_000)
         self.assertEqual(sig.parameters["num_evals"].default, 40)
-        self.assertAlmostEqual(sig.parameters["learning_rate"].default, 3e-4)
-        self.assertAlmostEqual(sig.parameters["entropy_cost"].default, 3e-3)
-        self.assertEqual(sig.parameters["num_updates_per_batch"].default, 4)
-        self.assertEqual(sig.parameters["unroll_length"].default, 20)
+        self.assertAlmostEqual(sig.parameters["learning_rate"].default, 4e-4)
+        self.assertAlmostEqual(sig.parameters["entropy_cost"].default, 5e-3)
+        self.assertEqual(sig.parameters["num_updates_per_batch"].default, 6)
+        self.assertEqual(sig.parameters["unroll_length"].default, 10)
         self.assertEqual(sig.parameters["video_width"].default, 320)
         self.assertEqual(sig.parameters["video_height"].default, 240)
         self.assertEqual(sig.parameters["video_stride"].default, 2)
@@ -195,10 +199,10 @@ class TestPhase1Pipeline(unittest.TestCase):
         args = build_arg_parser().parse_args([])
         self.assertEqual(args.budget_steps, 40_000_000)
         self.assertEqual(args.num_evals, 40)
-        self.assertAlmostEqual(args.learning_rate, 3e-4)
-        self.assertAlmostEqual(args.entropy_cost, 3e-3)
-        self.assertEqual(args.num_updates_per_batch, 4)
-        self.assertEqual(args.unroll_length, 20)
+        self.assertAlmostEqual(args.learning_rate, 4e-4)
+        self.assertAlmostEqual(args.entropy_cost, 5e-3)
+        self.assertEqual(args.num_updates_per_batch, 6)
+        self.assertEqual(args.unroll_length, 10)
 
         # Verify best_params.pkl atomic persistence
         with tempfile.TemporaryDirectory() as tmp:

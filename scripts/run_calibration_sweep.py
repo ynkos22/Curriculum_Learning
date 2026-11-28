@@ -133,7 +133,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--num_envs",
         type=int,
         default=512,
-        help="Number of parallel PPO environments (512 for T4, 2048 for L4, 4096 for A100).",
+        help="Number of parallel PPO environments (512 for T4, 2048 for L4/A100).",
     )
     parser.add_argument(
         "--episode_length",
@@ -141,13 +141,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=200,
         help="Episode horizon length.",
     )
-    parser.add_argument("--learning_rate", type=float, default=3e-4)
+    parser.add_argument("--learning_rate", type=float, default=4e-4)
     parser.add_argument("--discounting", type=float, default=0.99)
-    parser.add_argument("--entropy_cost", type=float, default=3e-3)
+    parser.add_argument("--entropy_cost", type=float, default=5e-3)
     parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_minibatches", type=int, default=8)
-    parser.add_argument("--num_updates_per_batch", type=int, default=4)
-    parser.add_argument("--unroll_length", type=int, default=20)
+    parser.add_argument("--num_updates_per_batch", type=int, default=6)
+    parser.add_argument("--unroll_length", type=int, default=10)
     parser.add_argument("--max_grad_norm", type=float, default=1.0)
     parser.add_argument(
         "--num_evals",

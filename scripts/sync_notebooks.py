@@ -113,25 +113,25 @@ if str(REPO_DIR) not in sys.path:
     nb1["cells"][2]["source"] = make_cell2("phase1_calibration").splitlines(keepends=True)
     nb1_path.write_text(json.dumps(nb1, indent=1) + "\n", encoding="utf-8")
 
-    # ---- Build Notebook 02 (Pilot v4: contact/solver fixes, stabilized 40M PPO, 2048 envs on L4) ----
+    # ---- Build Notebook 02 (Pilot v5: banked cliff-free Method A reach, balanced 40M PPO, safe 2048-env cap) ----
     nb2_cells = [
         {
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "# Hard-Task Hyperparameter Pilot v4 (Method A, Phase 1)\n",
+                "# Hard-Task Hyperparameter Pilot v5 (Method A, Phase 1)\n",
                 "\n",
-                "Validates our **Pilot v4 physics & PPO fixes** before scaling to all 50 tasks (`OpenDrawer` already reached 100.0% / 0.10 cm cleanly in Pilot v2):\n",
-                "- **Multi-object contact & solver fix:** `max_contact_points=32`, `iterations=12`, `ls_iterations=16`, Warp `warn_overflow=0`, and dynamic `naconmax = max(24K, 24 * NUM_ENVS)`.\n",
-                "- **Stabilized fixed PPO config:** `lr=3e-4, entropy=3e-3, num_updates_per_batch=4, unroll_length=20, max_grad_norm=1.0, batch_size=512, num_minibatches=8, gamma=0.99, H=200, B=40M` (early stop at `>=95%` for 3 consecutive evals) + `best_params.pkl` checkpointing.\n",
-                "- **Fast throughput & rendering:** `NUM_ENVS=2048` on L4 (`4096` on A100, `512` on T4) and `320×240` stride-2 (`25 fps`) rollout videos (~15–20s instead of 140s).\n",
+                "Validates our **Pilot v5 fixes** before scaling to all 50 tasks (`OpenDrawer` already reached 100.0% / 0.10 cm cleanly in Pilot v2):\n",
+                "- **Cliff-free banked Method A reach (`rewards.py`):** Each solved entity permanently banks `1.0` in the reach numerator (`alpha=0.15, beta=0.85`), eliminating the `-0.084/step` reward cliff that caused both `SortTwoCubes` and `StackTwoCubes` to freeze on Cube 1 after `t = 25%`.\n",
+                "- **Balanced fixed PPO cadence:** `lr=4e-4, entropy=5e-3, num_updates_per_batch=6, unroll_length=10, max_grad_norm=1.0, batch_size=512, num_minibatches=8, gamma=0.99, H=200, B=40M` (~4× faster optimization than Pilot v4's under-updated schedule while staying stable) + `best_params.pkl`.\n",
+                "- **A100/L4 memory-safe throughput:** Caps `NUM_ENVS=2048` on L4 & A100 (`512` on T4) to avoid `4096`-world multi-object crashes, with `max_contact_points=32`, `iterations=12/16`, Warp `warn_overflow=0`, and `320×240` stride-2 (`25 fps`) videos (~22 s/task).\n",
                 "\n",
-                "Pilot tasks (all using strictly frozen Method A `alpha=0.10, beta=0.90, k_kp=5.0`):\n",
+                "Pilot tasks (all using strictly frozen Method A):\n",
                 "1. **`PickPlaceCube6DoF`** (Task #16, `★★★★`, $M=1$) — Wide-workspace 3D pick + reachable 6-DoF orientation.\n",
                 "2. **`SortTwoCubes`** (Task #39, `★★★`, $M=2$) — Multi-object tabletop sorting under Method A.\n",
                 "3. **`StackTwoCubes`** (Task #42, `★★★★`, $M=2$) — Multi-object vertical stacking under Method A.\n",
                 "\n",
-                "Saves into `phase1_pilot_v4/` on Google Drive so Pilot v1, v2, and v3 logs remain untouched for comparison."
+                "Saves into `phase1_pilot_v5/` on Google Drive so Pilot v1–v4 logs remain untouched for comparison."
             ],
         },
         {
@@ -146,7 +146,7 @@ if str(REPO_DIR) not in sys.path:
             "execution_count": None,
             "metadata": {},
             "outputs": [],
-            "source": make_cell2("phase1_pilot_v4").splitlines(keepends=True),
+            "source": make_cell2("phase1_pilot_v5").splitlines(keepends=True),
         },
         {
             "cell_type": "code",
@@ -185,11 +185,11 @@ if str(REPO_DIR) not in sys.path:
             "metadata": {},
             "outputs": [],
             "source": [
-                "# 4. Run the Hard-Task Pilot v4 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
+                "# 4. Run the Hard-Task Pilot v5 via subprocess-isolated sweep (0 MB VRAM leakage between tasks!)\n",
                 "import subprocess\n",
                 "import sys\n",
                 "\n",
-                "# Auto-size NUM_ENVS based on GPU VRAM (512 on T4, 2048 on L4, 4096 on A100)\n",
+                "# Auto-size NUM_ENVS based on GPU VRAM (512 on T4, 2048 on L4 & A100 to prevent M>=2 memory crashes)\n",
                 "def _pick_num_envs() -> int:\n",
                 "    try:\n",
                 "        out = subprocess.check_output(\n",
@@ -197,8 +197,6 @@ if str(REPO_DIR) not in sys.path:
                 "            text=True,\n",
                 "        ).strip().splitlines()[0]\n",
                 "        vram_gb = float(out) / 1024.0\n",
-                "        if vram_gb >= 32:\n",
-                "            return 4096\n",
                 "        if vram_gb >= 20:\n",
                 "            return 2048\n",
                 "        return 512\n",
@@ -223,13 +221,13 @@ if str(REPO_DIR) not in sys.path:
                 "    \"--num_envs\", str(NUM_ENVS),\n",
                 "    \"--episode_length\", str(EPISODE_LENGTH),\n",
                 "    \"--num_evals\", str(NUM_EVALS),\n",
-                "    \"--learning_rate\", \"3e-4\",\n",
+                "    \"--learning_rate\", \"4e-4\",\n",
                 "    \"--discounting\", \"0.99\",\n",
-                "    \"--entropy_cost\", \"3e-3\",\n",
+                "    \"--entropy_cost\", \"5e-3\",\n",
                 "    \"--batch_size\", \"512\",\n",
                 "    \"--num_minibatches\", \"8\",\n",
-                "    \"--num_updates_per_batch\", \"4\",\n",
-                "    \"--unroll_length\", \"20\",\n",
+                "    \"--num_updates_per_batch\", \"6\",\n",
+                "    \"--unroll_length\", \"10\",\n",
                 "    \"--max_grad_norm\", \"1.0\",\n",
                 "    \"--impl\", \"auto\",\n",
                 "    \"--render_seed0\",\n",
@@ -278,7 +276,7 @@ if str(REPO_DIR) not in sys.path:
                 "    axes[0].plot(df[\"step\"] / 1e6, df[\"episode_success_rate\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "    axes[1].plot(df[\"step\"] / 1e6, df[\"mean_final_kp_dist_m\"] * 100.0, marker=\"o\", label=task_name)\n",
                 "\n",
-                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v4\")\n",
+                "axes[0].set_title(\"Sustained Episode Success Rate S(t) — Pilot v5\")\n",
                 "axes[0].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[0].set_ylabel(\"Success Rate (%)\")\n",
                 "axes[0].set_ylim(-5, 105)\n",
@@ -286,7 +284,7 @@ if str(REPO_DIR) not in sys.path:
                 "axes[0].legend()\n",
                 "axes[0].grid(True, alpha=0.3)\n",
                 "\n",
-                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v4\")\n",
+                "axes[1].set_title(\"Mean Final Keypoint Distance — Pilot v5\")\n",
                 "axes[1].set_xlabel(\"Env Steps (M)\")\n",
                 "axes[1].set_ylabel(\"Keypoint Error (cm)\")\n",
                 "axes[1].axhline(3.0, color=\"red\", linestyle=\"--\", alpha=0.7, label=\"Success tol (3 cm)\")\n",
@@ -342,8 +340,8 @@ if str(REPO_DIR) not in sys.path:
     nb2_path = REPO / "notebooks" / "02_hard_tasks_pilot.ipynb"
     nb2_path.write_text(json.dumps(nb2, indent=1) + "\n", encoding="utf-8")
 
-    compile(make_cell2("phase1_pilot_v4"), "<cell2>", "exec")
-    print("Synced 01_baseline_push_cube_short.ipynb and updated 02_hard_tasks_pilot.ipynb (Pilot v4).")
+    compile(make_cell2("phase1_pilot_v5"), "<cell2>", "exec")
+    print("Synced 01_baseline_push_cube_short.ipynb and updated 02_hard_tasks_pilot.ipynb (Pilot v5).")
 
 
 if __name__ == "__main__":

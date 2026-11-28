@@ -150,5 +150,23 @@ This document records every technical, physical, and algorithmic issue discovere
 
 ---
 
+### Issue 11 — Method A Multi-Entity Reach-Switch Cliff (`-0.084/step`), v4 Under-Updating & A100 `4096`-Env Multi-Object Crash (Pilot v4)
+* **Category:** Controlled Reward Monotonicity, PPO Cadence & A100 Memory Sizing
+* **Symptom (from Drive `phase1_pilot_v4` CSVs & keyframe strips):**
+  * Physics & engineering fixes succeeded completely: zero Warp warning spam, zero PPO collapse across 41.5M steps, video rendering dropped `140 s → 22 s`, and 41.5M steps ran in `192 s` (`PickPlaceCube6DoF` on A100@4096), `376 s` (`SortTwoCubes` on L4@2048), and `210 s` (`StackTwoCubes` on L4@2048).
+  * **Visual audit of `rollout_keyframes.png`:** Both `SortTwoCubes` (`rew=98.6, kp=19.00 cm`) and `StackTwoCubes` (`rew=129.1, kp=12.09 cm`) cleanly pushed **Cube 1 onto its target pad by `t = 25%`**, then froze parked directly on Cube 1 for `t = 50%–100%` without touching Cube 2!
+  * **`PickPlaceCube6DoF`** reached `56.2%` peak / `51.6%` final (`kp=3.03 cm`) at 41.5M steps (slower than v3's `65.6%` at 20M) and was still climbing steadily.
+  * **A100 crash:** `PickPlaceCube6DoF` ($M=1$) succeeded at `NUM_ENVS=4096` (`naconmax=98,304`), then the A100 runtime crashed when launching the larger $M=2$ `SortTwoCubes` scene at `4096` worlds.
+* **Root Cause:**
+  1. **Discontinuous reach-switch cliff (`rewards.py`):** When Cube 1 crossed `success_tol = 3.0 cm`, `is_unsolved[0]` flipped `False`, teleporting `min_ee_dist` to Cube 2 (`~35 cm` away) and immediately cutting `reach_reward` from `+0.090` to `+0.006` (`-0.084/step` instant penalty vs. `+0.004` goal gain). PPO rationally parked on Cube 1 rather than crossing the cliff!
+  2. **6.7× slower optimizer cadence in v4:** Simultaneously doubling `unroll_length` (`10 → 20`), halving `num_updates_per_batch` (`8 → 4`), and cutting `lr` (`5e-4 → 3e-4`) reduced effective gradient progress per 1M env steps by `6.7×`.
+  3. **`NUM_ENVS=4096` on $M \ge 2$:** Two batched `DataWarp` buffers (`AutoResetWrapper`) at `4096` worlds + `naconmax=98,304` exceeded memory headroom on $M=2$ scenes.
+* **Global Fix Applied (Pilot v5 — `rewards.py`, `train_baseline.py`, `run_calibration_sweep.py`, `sync_notebooks.py`):**
+  1. **Banked, strictly monotonic Method A reach (`rewards.py`, frozen across all 50 tasks):** $r_{\text{reach}} = \frac{\alpha}{M}\big(N_{\text{solved}} + \mathbb{I}[N_{\text{solved}} < M]\max_{i \in \mathcal{U}}(1 - \tanh(k_{\text{reach}}\|p_{\text{ee}} - p_i\|_2))\big)$ with `alpha = 0.15, beta = 0.85`. Every solved entity permanently banks `1.0` in the numerator, eliminating the reward cliff for all $M \in \{1, 2, 3\}$ and creating a clean, uncontested gradient straight to Entity 2 and Entity 3.
+  2. **Balanced PPO update cadence:** `unroll_length = 10`, `num_updates_per_batch = 6`, `learning_rate = 4e-4`, `entropy_cost = 5e-3`, `max_grad_norm = 1.0`, `budget_steps = 40M` (~4× faster learning than v4 while 40% gentler than v3).
+  3. **Memory-safe A100/L4 cap:** Capped `_pick_num_envs()` at `2048` on both L4 and A100 (`512` on T4) and pointed Notebook 02 to `phase1_pilot_v5/`.
+
+---
+
 ## Versioning Rule for Clean Experiment Data
 **Never mix runs from different reward/physics/hyperparameter versions (e.g., Pilot v1 and Pilot v2) in the same `phase1_calibration/` directory**, even under different seeds (`seed_0` vs `seed_1`), because `rebuild_phase1_tables()` averages all `seed_*` folders per task into `task_rankings.csv`. Always isolate each protocol version in its own folder (e.g., `phase1_pilot_v1/`, `phase1_pilot_v2/`, and finally `phase1_calibration_final/`).

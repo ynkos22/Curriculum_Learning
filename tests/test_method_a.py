@@ -107,6 +107,61 @@ class TestMethodARewardAndObs(unittest.TestCase):
         self.assertAlmostEqual(float(metrics_a["keypoint_dist"]), 0.20, places=4)
         self.assertEqual(float(metrics_a["success"]), 0.0)
 
+    def test_multi_entity_zero_reward_cliff_on_solving_entity(self):
+        """Crossing success_tol on Entity 0 must strictly INCREASE reward on M=2 and M=3."""
+        eye = np.eye(3, dtype=np.float32)
+        action = np.zeros((PANDA_ACTION_DIM,), dtype=np.float32)
+        ee_near_0 = np.array([0.0, 0.0, 0.02], dtype=np.float32)
+
+        for num_entities in (2, 3):
+            mask = np.array(
+                [1.0 if i < num_entities else 0.0 for i in range(3)],
+                dtype=np.float32,
+            )
+            goal_kp = np.zeros((3, NUM_KEYPOINTS, 3), dtype=np.float32)
+            goal_kp[0] = pose_to_keypoints(np.array([0.0, 0.0, 0.0], dtype=np.float32), eye)
+            goal_kp[1] = pose_to_keypoints(np.array([0.55, 0.0, 0.0], dtype=np.float32), eye)
+            goal_kp[2] = pose_to_keypoints(np.array([0.0, 0.55, 0.0], dtype=np.float32), eye)
+
+            def _eval(d0: float, ee: np.ndarray):
+                pos0 = np.array([d0, 0.0, 0.0], dtype=np.float32)
+                pos1 = np.array([0.35, 0.0, 0.0], dtype=np.float32)
+                pos2 = np.array([0.0, 0.35, 0.0], dtype=np.float32)
+                grasp = np.stack([pos0, pos1, pos2], axis=0)
+                obj_kp = np.stack(
+                    [
+                        pose_to_keypoints(pos0, eye),
+                        pose_to_keypoints(pos1, eye),
+                        pose_to_keypoints(pos2, eye),
+                    ],
+                    axis=0,
+                )
+                return compute_method_a_reward(ee, grasp, obj_kp, goal_kp, mask, action)
+
+            # Just before solving Entity 0 (3.1 cm) vs just after solving Entity 0 (2.9 cm)
+            r_before, m_before = _eval(0.031, ee_near_0)
+            r_after, m_after = _eval(0.029, ee_near_0)
+            self.assertGreater(
+                float(m_after["reach_reward"]),
+                float(m_before["reach_reward"]),
+                f"M={num_entities}: reach_reward dropped at success_tol cliff!",
+            )
+            self.assertGreater(
+                float(r_after),
+                float(r_before),
+                f"M={num_entities}: total reward dropped at success_tol cliff!",
+            )
+
+            # Once Entity 0 is solved, moving gripper away from Entity 0 toward Entity 1 must strictly increase reward
+            ee_near_1 = np.array([0.33, 0.0, 0.02], dtype=np.float32)
+            r_move_to_1, _ = _eval(0.020, ee_near_1)
+            r_stay_at_0, _ = _eval(0.020, ee_near_0)
+            self.assertGreater(
+                float(r_move_to_1),
+                float(r_stay_at_0),
+                f"M={num_entities}: moving to unsolved Entity 1 did not increase reward!",
+            )
+
     def test_unified_obs_shape_and_zero_masking(self):
         mask = np.array([1.0, 0.0, 0.0], dtype=np.float32)
         obs = build_unified_obs(
