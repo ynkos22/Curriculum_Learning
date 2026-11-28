@@ -307,10 +307,23 @@ def render_rollout_frames(
 
 
 def _ensure_brax_jax_compat() -> None:
-    """Restore jax.device_put_replicated shim for Brax 0.14 on JAX >= 0.11."""
+    """Restore removed JAX >= 0.11 shims needed by Brax 0.14 and older Colab Flax."""
     import jax
     import jax.numpy as jnp
 
+    # 1. jax.core.get_opaque_trace_state (removed in JAX 0.11; used by Flax < 0.12)
+    try:
+        getattr(jax.core, "get_opaque_trace_state")
+    except AttributeError:
+        try:
+            import jax.extend.core as _jex_core
+
+            if hasattr(_jex_core, "get_opaque_trace_state"):
+                jax.core.get_opaque_trace_state = _jex_core.get_opaque_trace_state
+        except Exception:
+            pass
+
+    # 2. jax.device_put_replicated (removed in JAX 0.11; used by Brax 0.14 PPO)
     try:
         getattr(jax, "device_put_replicated")
         return
