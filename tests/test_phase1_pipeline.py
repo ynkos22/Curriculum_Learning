@@ -119,6 +119,45 @@ class TestPhase1Pipeline(unittest.TestCase):
         self.assertIn("cells", nb)
         self.assertGreaterEqual(len(nb["cells"]), 6)
 
+    def test_arm_collision_capsules_and_solid_open_drawer(self):
+        import mujoco
+        from curriculum_learning.tasks import make_task
+
+        for name in ("OpenDrawer", "PickPlaceCube6DoF", "StackTwoCubes"):
+            env = make_task(name, impl="jax")
+            m = env.mj_model
+            for cname in ("link4_col", "link5_col", "link6_col", "link7_col", "hand_capsule"):
+                gid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, cname)
+                self.assertGreaterEqual(gid, 0, f"{name} missing {cname}")
+                self.assertEqual(int(m.geom_contype[gid]), 0)
+                self.assertEqual(int(m.geom_conaffinity[gid]), 3)
+
+            d = mujoco.MjData(m)
+            d.qpos[:] = m.key_qpos[0]
+            mujoco.mj_forward(m, d)
+            non_floor_contacts = [
+                c
+                for c in range(d.ncon)
+                if m.geom_bodyid[d.contact[c].geom1] != 0
+                and m.geom_bodyid[d.contact[c].geom2] != 0
+            ]
+            self.assertEqual(
+                len(non_floor_contacts),
+                0,
+                f"{name} had unexpected non-floor contacts at home keyframe",
+            )
+
+        # Verify OpenDrawer slides smoothly along -x without housing collision
+        drawer_env = make_task("OpenDrawer", impl="jax")
+        m = drawer_env.mj_model
+        d = mujoco.MjData(m)
+        d.qpos[:] = m.key_qpos[0]
+        drawer_qadr = int(m.jnt_qposadr[m.joint("drawer_slide").id])
+        handle_sid = int(m.site("drawer_handle_site").id)
+        d.qpos[drawer_qadr] = -0.20
+        mujoco.mj_forward(m, d)
+        self.assertAlmostEqual(float(d.site_xpos[handle_sid][0]), 0.35, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

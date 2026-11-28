@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import abc
 from typing import Any, Callable, Dict, Optional, Tuple
+import xml.etree.ElementTree as ET
 
 import jax
 import jax.numpy as jnp
@@ -37,6 +38,55 @@ from curriculum_learning.rewards import (
     compute_method_a_reward,
     pose_to_keypoints,
 )
+
+
+_ARM_COLLISION_CAPSULES = (
+    # (body_name, geom_name, fromto, radius)
+    ("link4", "link4_col", (0.0, 0.0, -0.04, 0.0, 0.0, 0.04), 0.052),
+    ("link5", "link5_col", (0.0, 0.055, -0.24, 0.0, 0.055, -0.02), 0.048),
+    ("link6", "link6_col", (0.0, 0.0, 0.0, 0.088, 0.0, 0.0), 0.045),
+    ("link7", "link7_col", (0.0, 0.0, 0.02, 0.0, 0.0, 0.10), 0.042),
+)
+
+
+def _inject_arm_collision_capsules(assets: Dict[str, bytes]) -> Dict[str, bytes]:
+    """Return Panda assets with lightweight non-self-colliding arm capsules on link4-7.
+
+    Because every robot collision geom uses `contype=0, conaffinity=3`, robot links
+    never self-collide (`(0 & 3) == 0`) while colliding solidly with the floor
+    (`contype=1`) and all scene objects/obstacles/cabinets (`contype=2` or `3`).
+    """
+    patched = dict(assets)
+    if "mjx_panda.xml" not in patched:
+        return patched
+    root = ET.fromstring(patched["mjx_panda.xml"].decode("utf-8"))
+    for body_name, geom_name, fromto, radius in _ARM_COLLISION_CAPSULES:
+        body = root.find(f".//body[@name='{body_name}']")
+        if body is not None and body.find(f"geom[@name='{geom_name}']") is None:
+            ET.SubElement(
+                body,
+                "geom",
+                {
+                    "name": geom_name,
+                    "type": "capsule",
+                    "fromto": " ".join(str(v) for v in fromto),
+                    "size": str(radius),
+                    "contype": "0",
+                    "conaffinity": "3",
+                    "group": "3",
+                    "rgba": "0.8 0.2 0.2 0.25",
+                },
+            )
+    patched["mjx_panda.xml"] = ET.tostring(root, encoding="utf-8")
+    return patched
+
+
+def _enable_hand_capsule_collisions(mj_model: mujoco.MjModel) -> None:
+    """Ensure the Panda hand palm capsule collides with scene objects/obstacles."""
+    gid = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_GEOM, "hand_capsule")
+    if gid >= 0:
+        mj_model.geom_contype[gid] = 0
+        mj_model.geom_conaffinity[gid] = 3
 
 
 def resolve_impl(impl: str = "auto") -> str:
@@ -111,11 +161,12 @@ class MethodACustomPandaEnv(mjx_env.MjxEnv, abc.ABC):
         super().__init__(cfg)
 
         self._xml_path = str(xml_path)
-        self._model_assets = panda.get_assets()
+        self._model_assets = _inject_arm_collision_capsules(panda.get_assets())
         mj_model = mujoco.MjModel.from_xml_string(
             xml_string, assets=self._model_assets
         )
         mj_model.opt.timestep = self.sim_dt
+        _enable_hand_capsule_collisions(mj_model)
         if mj_model_hook is not None:
             mj_model_hook(mj_model)
 
