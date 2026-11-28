@@ -1,6 +1,6 @@
-mujoco>=3.2.0
-mujoco-mjx>=3.2.0
-playground
+mujoco>=3.2.0,<4.0.0
+mujoco-mjx>=3.2.0,<4.0.0
+playground>=0.0.4,<1.0.0
 brax
 jax
 flax

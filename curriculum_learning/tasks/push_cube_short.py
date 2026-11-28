@@ -29,19 +29,9 @@ from curriculum_learning.rewards import (
 )
 
 try:
-    import jax
-    import jax.numpy as jnp
-    from mujoco import mjx
-    from mujoco_playground import registry
-    from mujoco_playground._src import mjx_env
-
-    _MJX_ENV_BASE = mjx_env.MjxEnv
-except ImportError:  # pragma: no cover - allows local CPU import/testing without JAX
-    jax = None
-    jnp = None
-    mjx = None
-    registry = None
-    mjx_env = None
+    from mujoco_playground._src import mjx_env as _mjx_env
+    _MJX_ENV_BASE = _mjx_env.MjxEnv
+except Exception:  # pragma: no cover - optional base class for isinstance checks
     _MJX_ENV_BASE = object
 
 
@@ -54,17 +44,23 @@ class PushCubeShortConfig:
     spawn_y_range: Tuple[float, float] = (-0.05, 0.05)
     push_distance: float = 0.10  # 10 cm straight ahead (+x)
     action_scale: float = 0.04
+    impl: str = "jax"  # Pure JAX MJX backend (portable across CPU & Colab GPU)
 
 
 class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
     """Task #1 (★, M=1): Push a cube 10 cm straight ahead on the table."""
 
     def __init__(self, task_config: Optional[PushCubeShortConfig] = None):
-        if registry is None or jax is None or mjx is None:
-            raise ImportError(
-                "PushCubeShort requires `jax`, `mujoco-mjx`, and `playground` "
-                "(install via `pip install playground` on Google Colab Pro)."
-            )
+        # Lazy imports avoid stale None bindings after %pip install in notebooks
+        # and surface the exact missing dependency if an import fails.
+        import jax
+        import jax.numpy as jnp
+        from mujoco import mjx
+        from mujoco_playground import registry
+
+        self._jax = jax
+        self._jnp = jnp
+        self._mjx = mjx
 
         self.task_config = task_config or PushCubeShortConfig()
         base_cfg = registry.get_default_config("PandaPickCube")
@@ -72,6 +68,8 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
             base_cfg.action_scale = self.task_config.action_scale
         if hasattr(base_cfg, "episode_length"):
             base_cfg.episode_length = self.task_config.episode_length
+        if hasattr(base_cfg, "impl"):
+            base_cfg.impl = self.task_config.impl
 
         self._config = base_cfg
         self._base_env = registry.load("PandaPickCube", config=base_cfg)
@@ -108,6 +106,7 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
         goal_mat: Any,
     ):
         """Pack M=1 entity pose & goal into fixed M_max=3 Method A slot tensors."""
+        jnp = self._jnp
         m_max = METHOD_A_CONFIG.max_entities
         obj_kp_0 = pose_to_keypoints(obj_pos, obj_mat, self._local_kp, xp=jnp)
         goal_kp_0 = pose_to_keypoints(goal_pos, goal_mat, self._local_kp, xp=jnp)
@@ -132,6 +131,7 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
         goal_mat: Any,
         action: Any,
     ):
+        jnp = self._jnp
         arm_qpos = data.qpos[self._arm_qpos_idx]
         arm_qvel = data.qvel[self._arm_qvel_idx]
         ee_pos = data.site_xpos[self._gripper_site_id]
@@ -167,6 +167,9 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
         return obs, reward, metrics
 
     def reset(self, rng: Any) -> Any:
+        jax = self._jax
+        jnp = self._jnp
+        mjx = self._mjx
         rng_base, rng_x, rng_y = jax.random.split(rng, 3)
         base_state = self._base_env.reset(rng_base)
 
