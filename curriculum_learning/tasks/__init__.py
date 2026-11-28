@@ -13,6 +13,25 @@ from curriculum_learning.tasks.pick_place_cube_6dof import PickPlaceCube6DoF
 from curriculum_learning.tasks.push_cube_short import PushCubeShort
 from curriculum_learning.tasks.sort_two_cubes import SortTwoCubes
 from curriculum_learning.tasks.stack_two_cubes import StackTwoCubes
+from curriculum_learning.tasks import (
+    family_articulated,
+    family_multi_object,
+    family_multi_stage,
+    family_pick_place,
+    family_precision,
+    family_push_roll,
+    family_reorient,
+)
+
+_FAMILY_MODULES = (
+    family_push_roll,      # Tasks #2-#8
+    family_reorient,       # Tasks #9-#13
+    family_pick_place,     # Tasks #14-#15, #17-#22
+    family_precision,      # Tasks #23-#30
+    family_articulated,    # Tasks #31-#34, #36-#38
+    family_multi_object,   # Tasks #40-#41, #43-#44
+    family_multi_stage,    # Tasks #45-#50
+)
 
 TASK_REGISTRY: Dict[str, type] = {
     "PushCubeShort": PushCubeShort,
@@ -69,6 +88,21 @@ TASK_METADATA: Dict[str, Dict[str, Any]] = {
         "description": "Move box_a onto a randomized target pad and stack box_b directly on top of it.",
     },
 }
+
+
+# Merge the 7 skill-family modules (45 tasks) into the registry -> 50 tasks.
+for _module in _FAMILY_MODULES:
+    for _name, _cls in _module.FAMILY_TASKS.items():
+        if _name in TASK_REGISTRY:
+            raise ValueError(f"Duplicate task name '{_name}' in {_module.__name__}")
+        TASK_REGISTRY[_name] = _cls
+        TASK_METADATA[_name] = _module.FAMILY_METADATA[_name]
+
+# Order both dicts by task_id (1..50).
+TASK_REGISTRY = dict(
+    sorted(TASK_REGISTRY.items(), key=lambda kv: TASK_METADATA[kv[0]]["task_id"])
+)
+TASK_METADATA = {name: TASK_METADATA[name] for name in TASK_REGISTRY}
 
 
 def make_task(task_name: str, impl: str = "auto", **kwargs):

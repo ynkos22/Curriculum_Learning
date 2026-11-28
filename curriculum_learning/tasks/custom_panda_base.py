@@ -7,6 +7,7 @@ Every task inheriting from `MethodACustomPandaEnv` shares:
 - Strictly frozen unified 155-D observation vector (`build_unified_obs`).
 - Portable `impl="auto"` backend resolution (`"warp"` on GPU, `"jax"` on CPU).
 - Full `mujoco_playground.wrapper.wrap_for_brax_training` compatibility.
+- Cylinder<->box contacts on the JAX backend (`curriculum_learning.mjx_collision_ext`).
 """
 
 from __future__ import annotations
@@ -24,10 +25,15 @@ from mujoco_playground._src import mjx_env
 from mujoco_playground._src.manipulation.franka_emika_panda import panda
 import numpy as np
 
+from curriculum_learning import mjx_collision_ext
 from curriculum_learning.env_base import (
     find_gripper_site_id,
     find_panda_arm_indices,
 )
+
+# MJX's JAX backend lacks a (CYLINDER, BOX) collider (Warp has one natively);
+# register ours before any mjx.put_model so cylinder scenes run on both backends.
+mjx_collision_ext.register()
 from curriculum_learning.rewards import (
     LOCAL_KEYPOINTS,
     METHOD_A_CONFIG,

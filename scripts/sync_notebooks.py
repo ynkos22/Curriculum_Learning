@@ -353,24 +353,30 @@ if str(REPO_DIR) not in sys.path:
     nb2_path = REPO / "notebooks" / "02_hard_tasks_pilot.ipynb"
     nb2_path.write_text(json.dumps(nb2, indent=1) + "\n", encoding="utf-8")
 
-    # ---- Build Notebook 03 (Phase 1: all-50-task calibration sweep, sharded) ----
-    nb3 = build_notebook_03(cell1_install, make_cell2("phase1_calibration_final"))
+    # ---- Build Notebook 03 (Phase 1: all-50-task calibration sweep + 4 ready-to-run shard notebooks) ----
+    nb3_cell2 = make_cell2("phase1_calibration_final")
+    nb3 = build_notebook_03(cell1_install, nb3_cell2, shard="0/4")
     nb3_path = REPO / "notebooks" / "03_phase1_50task_sweep.ipynb"
     nb3_path.write_text(json.dumps(nb3, indent=1) + "\n", encoding="utf-8")
 
-    compile(make_cell2("phase1_pilot_v5"), "<cell2>", "exec")
-    compile(make_cell2("phase1_calibration_final"), "<cell2_nb3>", "exec")
+    for shard_idx in range(4):
+        nb_shard = build_notebook_03(cell1_install, nb3_cell2, shard=f"{shard_idx}/4")
+        shard_path = REPO / "notebooks" / f"03_phase1_sweep_shard{shard_idx}.ipynb"
+        shard_path.write_text(json.dumps(nb_shard, indent=1) + "\n", encoding="utf-8")
+
+    compile(make_cell2("phase1_pilot_v8"), "<cell2>", "exec")
+    compile(nb3_cell2, "<cell2_nb3>", "exec")
     for cell in nb3["cells"][3:]:
         if cell["cell_type"] == "code":
             compile("".join(cell["source"]), "<nb3_cell>", "exec")
     print(
-        "Synced 01_baseline_push_cube_short.ipynb, updated 02_hard_tasks_pilot.ipynb (Pilot v5) "
-        "and built 03_phase1_50task_sweep.ipynb (Phase 1, all registered tasks)."
+        "Synced 01_baseline_push_cube_short.ipynb, 02_hard_tasks_pilot.ipynb (Pilot v8), "
+        "03_phase1_50task_sweep.ipynb, and 03_phase1_sweep_shard0..3.ipynb."
     )
 
 
-def build_notebook_03(cell1_install: str, cell2_source: str) -> dict:
-    """Phase 1 calibration notebook over every task in TASK_REGISTRY (run one SHARD per tab)."""
+def build_notebook_03(cell1_install: str, cell2_source: str, shard: str = "0/4") -> dict:
+    """Phase 1 calibration notebook over every task in TASK_REGISTRY (pre-configured for `shard`)."""
 
     def code(src: str) -> dict:
         return {
@@ -382,22 +388,24 @@ def build_notebook_03(cell1_install: str, cell2_source: str) -> dict:
         }
 
     md_intro = [
-        "# Phase 1 — Empirical Difficulty Calibration of All 50 Tasks (Method A)\n",
+        f"# Phase 1 — 50-Task Difficulty Calibration Sweep (Shard `{shard}`)\n",
         "\n",
-        "Single-task PPO calibration of **every task in `TASK_REGISTRY`** (50 tasks, 7 skill families) under the frozen Pilot v5 setup:\n",
-        "- Frozen banked cliff-free Method A reward (`alpha=0.15, beta=0.85`), unified 155-D obs, 8-D delta-position actions.\n",
+        f"Pre-configured for **`SHARD = \"{shard}\"`** — just click **Runtime → Run all** (no editing needed!).\n",
+        "\n",
+        "Single-task PPO calibration under the frozen Method A setup:\n",
+        "- Frozen undiluted banked Method A reward (`alpha=0.08, beta=0.92, k_reach=3.5, k_kp=5.0, gamma=0.0005`), unified 155-D obs, 8-D delta-position actions.\n",
         "- Frozen PPO: `B=40M`, `num_evals=40`, `H=200`, `lr=4e-4`, `entropy=5e-3`, `updates=6`, `unroll=10`, `max_grad_norm=1.0`, `batch=512`, `minibatches=8`; early stop at `S >= 0.95` for 3 evals.\n",
         "- `NUM_ENVS=2048` on L4/A100 (`512` on T4), `max_contact_points=32`, `iterations=12/16`, Warp `warn_overflow=0`.\n",
         "\n",
-        "**How to run (2 passes, 3–4 parallel Colab tabs into ONE shared Drive folder `phase1_calibration_final/`):**\n",
-        "1. *Pass 1:* in tab *i* set `SHARD = \"i/4\"`, `SEEDS = \"0\"` (renders `rollout.mp4` + `rollout_keyframes.png` for seed 0). Visually audit all keyframe strips.\n",
-        "2. *Pass 2:* `SEEDS = \"1 2\"` (no rendering) in each shard tab.\n",
+        "**2-Pass Workflow (all 4 shard notebooks write into ONE shared Drive folder `phase1_calibration_final/`):**\n",
+        "1. *Pass 1 (default):* `SEEDS = \"0\"` (renders `rollout.mp4` + `rollout_keyframes.png` for seed 0).\n",
+        "2. *Pass 2:* change `SEEDS = \"1 2\"` in Cell 3 and re-run (no video rendering).\n",
         "\n",
-        "The sweep is resumable: finished `(task, seed)` runs (with `summary.json`) are skipped, and `summary.csv` / `task_rankings.csv` are rebuilt after every job.",
+        "Fully resumable: completed `(task, seed)` runs (`summary.json`) are automatically skipped.",
     ]
 
-    cell3_config = '''# 3. Sweep configuration (edit per Colab tab)
-SHARD = "0/4"            # this tab's deterministic shard "idx/total" over all registered tasks ("" = all tasks)
+    cell3_config = f'''# 3. Sweep configuration (pre-configured for Shard {shard} — no edits needed for Pass 1!)
+SHARD = "{shard}"        # this notebook's deterministic shard over all 50 registered tasks
 SEEDS = "0"              # Pass 1: "0" (renders seed 0) | Pass 2: "1 2"
 TASKS = "all"            # "all" or a comma-separated subset, e.g. "PressButton,CloseDrawer"
 RENDER_SEED0 = True      # rollout.mp4 + rollout_keyframes.png from best_params on seed 0
@@ -422,8 +430,8 @@ def _pick_num_envs() -> int:
 if NUM_ENVS is None:
     NUM_ENVS = _pick_num_envs()
 SEED_LIST = [s for s in SEEDS.replace(",", " ").split() if s]
-print(f"SHARD={SHARD or 'all'} | SEEDS={SEED_LIST} | TASKS={TASKS} | NUM_ENVS={NUM_ENVS} | "
-      f"BUDGET_STEPS={BUDGET_STEPS:,d} | RUNS_DIR={RUNS_DIR}")
+print(f"SHARD={{SHARD or 'all'}} | SEEDS={{SEED_LIST}} | TASKS={{TASKS}} | NUM_ENVS={{NUM_ENVS}} | "
+      f"BUDGET_STEPS={{BUDGET_STEPS:,d}} | RUNS_DIR={{RUNS_DIR}}")
 '''
 
     cell4_registry = '''# 4. Verify the 50-task registry & list this shard's tasks (no physics compile)

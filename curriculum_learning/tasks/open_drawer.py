@@ -71,10 +71,13 @@ _OPEN_DRAWER_XML = """<mujoco model="panda tabletop drawer">
     </body>
   </worldbody>
 
+  <!-- Home joint2 decreased 0.15 -> -0.05 (raises/retracts the hand ~12 cm): with 0.15 the
+       finger pads hovered ~1 cm over cab_top / drawer_front so +/-10 deg jitter started
+       ~5% of episodes with fingers up to 2.8 mm inside. -->
   <keyframe>
     <key name="home"
-      qpos="0 0.15 0 -1.85 0 2.0 -0.7853 0.04 0.04 0.0"
-      ctrl="0 0.15 0 -1.85 0 2.0 -0.7853 0.04"/>
+      qpos="0 -0.05 0 -1.85 0 2.0 -0.7853 0.04 0.04 0.0"
+      ctrl="0 -0.05 0 -1.85 0 2.0 -0.7853 0.04"/>
   </keyframe>
 </mujoco>
 """
