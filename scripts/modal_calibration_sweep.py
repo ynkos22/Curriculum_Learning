@@ -82,14 +82,13 @@ def run_single_job(
     force: bool = False,
 ) -> Dict[str, Any]:
     """Run one isolated (task_name, seed) calibration job on an L4 GPU."""
+    import json
     import os
+    import subprocess
+    import sys
     import time
 
-    os.environ["MUJOCO_GL"] = "egl"
-    os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
-
     from curriculum_learning.logging_utils import is_run_complete
-    from curriculum_learning.train_baseline import train_baseline
 
     vol.reload()
     phase_dir = Path(VOL_MOUNT) / PHASE_SUBDIR
@@ -108,34 +107,69 @@ def run_single_job(
         f"num_envs={num_envs}",
         flush=True,
     )
-    out = train_baseline(
-        task_name=task_name,
-        num_timesteps=budget_steps,
-        num_envs=num_envs,
-        episode_length=episode_length,
-        num_evals=num_evals,
-        learning_rate=4e-4,
-        batch_size=512,
-        num_minibatches=8,
-        num_updates_per_batch=6,
-        unroll_length=10,
-        discounting=0.99,
-        entropy_cost=5e-3,
-        max_grad_norm=1.0,
-        seed=seed,
-        output_dir=str(run_dir),
-        impl="auto",
-        eval_num_episodes=64,
-        sustained_steps=5,
-        early_stop_threshold=0.95,
-        early_stop_consecutive=3,
-        jax_cache_dir=str(jax_cache_dir),
-        save_video=bool(render_seed0 and seed == 0),
-        phase_dir=None,  # Avoid concurrent summary.csv races across parallel containers
-    )
+    # Run in a fresh OS subprocess so CUDA/Warp mempools reset to 0 MB between reused container jobs.
+    cmd = [
+        sys.executable,
+        "-m",
+        "curriculum_learning.train_baseline",
+        "--task",
+        task_name,
+        "--num_timesteps",
+        str(budget_steps),
+        "--num_envs",
+        str(num_envs),
+        "--episode_length",
+        str(episode_length),
+        "--num_evals",
+        str(num_evals),
+        "--learning_rate",
+        "4e-4",
+        "--batch_size",
+        "512",
+        "--num_minibatches",
+        "8",
+        "--num_updates_per_batch",
+        "6",
+        "--unroll_length",
+        "10",
+        "--discounting",
+        "0.99",
+        "--entropy_cost",
+        "5e-3",
+        "--max_grad_norm",
+        "1.0",
+        "--seed",
+        str(seed),
+        "--output_dir",
+        str(run_dir),
+        "--impl",
+        "auto",
+        "--eval_num_episodes",
+        "64",
+        "--sustained_steps",
+        "5",
+        "--early_stop_threshold",
+        "0.95",
+        "--early_stop_consecutive",
+        "3",
+        "--jax_cache_dir",
+        str(jax_cache_dir),
+    ]
+    if render_seed0 and seed == 0:
+        cmd.append("--save_video")
+
+    env = os.environ.copy()
+    env["MUJOCO_GL"] = "egl"
+    env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+    env["PYTHONPATH"] = "/root/project"
+
+    proc = subprocess.run(cmd, env=env, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Subprocess exited with code {proc.returncode}")
+
     vol.commit()
     elapsed = time.time() - t0
-    summary = out["result"]["summary"]
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     print(
         f"[DONE] {task_name} seed={seed} in {elapsed:.1f}s | "
         f"status={summary['status']} | S_final={summary['S_final']:.1%} | "
