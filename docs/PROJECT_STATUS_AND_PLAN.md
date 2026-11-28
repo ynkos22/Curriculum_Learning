@@ -1,7 +1,7 @@
 # Project Status, Architecture Inventory & Forward Plan (`Curriculum_Learning`)
 
 > **Purpose:** Single-file resumption & handoff guide so any new session can pick up immediately with zero lost context.
-> **Last Updated:** 2026-11-28 (Phase 1 Pass 1 50/50 complete; Pass 2 seeds 1 & 2 running on Modal)
+> **Last Updated:** 2026-11-28 (Phase 1 150/150 complete [50 tasks × 3 seeds]; Phase 2 splits locked in `curriculum_learning/phase2_splits.py` & `docs/PHASE2_DESIGN.md`)
 
 ---
 
@@ -17,14 +17,14 @@
    - **Primary GPU Runner (Modal):** `scripts/modal_calibration_sweep.py` (workspace `aw-0604`, 10 concurrent L4 containers, fresh OS subprocess per job so CUDA/Warp VRAM resets to 0 MB between jobs).
    - **Modal Volume:** `curriculum-learning-phase1` mounted at `/vol/runs/phase1_calibration_final/` (holds Modal Shards 0 & 1 `seed=0` + all 50 tasks `seeds 1, 2`).
    - **Google Drive (Colab Shards 2 & 3 `seed=0` archive):** `phase1_calibration_final` (folder ID `1EtI87eD7gU6UGD12XyA2iPH8OmHNnJqG`, account `AW.0604@outlook.com`). The 4 temporary Colab shard notebooks (`shard0..3`) and old pilot notebooks (`01`, `02`) have been retired and removed; `notebooks/03_phase1_50task_sweep.ipynb` remains as a single Colab fallback.
-   - **Local Canonical Runs Folder (gitignored):** `runs/phase1_calibration_final/` (contains all 26 Modal `seed=0` folders + merged 50-task `combined_summary.csv` and `combined_task_rankings.csv`).
-4. **Phase 1 Pass 1 (`seed=0`, `H=500`, `B=40M`) — 50 / 50 Complete:**
-   - **Success Spread (`S_final`):** 12/50 Mastered (`>=90%`), 9/50 Solvable (`50–89%`), 2/50 Partial (`10–49%`), 4/50 Trace (`>0–9%`), 23/50 Unsolved (`0%`) — **21/50 >= 50%**.
-   - **Difficulty Spread (`D_auc`):** 6 Easy (`<0.35`), 7 Medium (`0.35–0.65`), 10 Hard (`0.65–0.95`), 27 Ultra-Hard (`>=0.95`, graded by `final_kp_dist` `4.3–28.7 cm`).
-   - **Single-seed outliers to verify in Pass 2:** `PushCubeShort` (`0%`, `kp=10.00 cm` — keyframes confirmed arm parked on cube without pushing) and `LiftCubeStraight` (`0%`, `kp=19.68 cm`).
-5. **Current Active Step & Next Actions:**
-   - **Running now:** Phase 1 Pass 2 (`seeds 1, 2` across all 50 tasks = 100 L4 jobs, video rendering disabled) on Modal (`scripts/modal_calibration_sweep.py --shards 0,1,2,3 --seeds 1,2`).
-   - **Next:** Download Pass 2 runs from Modal Volume (`modal volume get --force curriculum-learning-phase1 phase1_calibration_final runs/`), merge with Colab `seed=0` folders, run `rebuild_phase1_tables()` + `scripts/generate_report_assets.py`, then lock Phase 2 task splits (Easy / Medium / Hard / Uniform / Curriculum + Held-Out) and implement `train_multitask.py` & `eval_transfer.py`.
+   - **Local Canonical Runs Folder (gitignored):** `runs/phase1_calibration_final/` (contains all 126 Modal runs + merged 50-task 3-seed `combined_summary_3seed.csv` and `combined_task_rankings_3seed.csv`).
+4. **Phase 1 Empirical Calibration (`seeds 0, 1, 2`, `H=500`, `B=40M`) — 150 / 150 Complete:**
+   - **3-Seed Success Spread (`S_final_mean`):** 8/50 Mastered (`>=90%`), 10/50 Solvable (`50–89%`), 8/50 Partial (`10–49%`), 8/50 Trace (`>0–9%`), 16/50 Unsolved (`0%`) — **18/50 mean >= 50%** and **26/50 best-seed >= 50%**.
+   - **3-Seed Difficulty Spread (`D_auc_mean`):** 7 Easy (`<0.35`), 6 Medium (`0.35–0.65`), 12 Hard (`0.65–0.95`), 25 Ultra-Hard (`>=0.95`, graded by `final_kp_dist` `4.4–19.9 cm`).
+   - **Pass 2 vindication:** `ThreadRingOnPeg` reached 66%, `LiftGateAndPushCube` ($M=2$) reached 58%, `RollCylinderToZone` reached 97%, `PushCubeWide` reached 69%, and `PushCubeShort` reached 81% on `seed=2`.
+5. **Phase 2 Splits Locked & Active Next Step:**
+   - **Locked systematic splits:** `curriculum_learning/phase2_splits.py` + `docs/PHASE2_DESIGN.md` (zero cherry-picking, uniform-stride holdout across 4 empirical bands → matched $K=6$ pools for `easy`, `medium`, `hard`, `ultra_hard`, `uniform`, `curriculum` + 14 strictly unseen Held-Out tasks covering all 7 skill families).
+   - **Next:** Pretrain the Phase 2 multi-task models on Modal (`scripts/modal_pretrain.py`, ~$5–$7 total for 3 seeds × 120M steps), then design and run Held-Out transfer evaluations later.
 
 ---
 
