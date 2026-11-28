@@ -1,26 +1,40 @@
 # Curriculum_Learning
 
-Investigating whether **pretraining task difficulty improves models' generalizable skills** on a **Franka Emika Panda** arm in **MuJoCo MJX / `mujoco_playground`** using GPU-parallel reinforcement learning (Google Colab Pro).
+Investigating whether **pretraining task difficulty improves models' generalizable skills** on a **Franka Emika Panda** arm in **MuJoCo MJX / `mujoco_playground`** using GPU-parallel Brax PPO (Modal L4 GPUs & Google Colab).
 
 ## Core Design Principles
-1. **Strictly Controlled Reward Function (Method A):** Every task in the 50-task bank uses the exact same frozen multi-entity keypoint reward (`curriculum_learning/rewards.py`) with fixed constants and a uniform binary success threshold ($\epsilon = 3\text{ cm}$).
-2. **Unified 155-D Observation Space:** Every task outputs the exact same fixed-size observation vector (Panda proprioception + 3 masked entity keypoint slots), so one policy network can train and transfer across any subset of tasks.
-3. **Empirical Difficulty Calibration:** Rather than assuming task difficulty, we measure each task's learning curve (`steps_to_50pct`, `steps_to_80pct`, `success_auc`) with a standardized baseline PPO setup.
+1. **Strictly Controlled Reward Function (Method A):** All 50 tasks share the exact same frozen banked, cliff-free multi-entity keypoint reward (`curriculum_learning/rewards.py`, `METHOD_A_CONFIG`) with uniform binary success ($\max_i d_{\text{kp}} < 3\text{ cm}$ sustained over the final 5 steps) and zero per-task reward hacks.
+2. **Unified 155-D Observation Space:** Every task outputs the same fixed-size observation vector (`build_unified_obs`: 35-D Panda proprioception + 3 masked 40-D entity keypoint slots), so one policy network can train and transfer across any subset of tasks.
+3. **Empirical Difficulty Calibration (Phase 1):** Rather than assuming difficulty, all 50 tasks are calibrated under a frozen PPO budget (`H=500`, `B=40M`, `NUM_ENVS=2048` on L4/A100, 3 seeds) to rank tasks by $D_{\text{AUC}}$, $T_{50}$, $T_{80}$, and $S_{\text{final}}$.
 
 ## Repository Layout
-- `TASKS.md` — Full 50-task Method A Franka Panda specification across 7 skill families.
-- `curriculum_learning/rewards.py` — Frozen Method A reward & unified 155-D observation builder.
-- `curriculum_learning/env_base.py` — MuJoCo model introspection & base MJX wrapper interface.
-- `curriculum_learning/tasks/push_cube_short.py` — Task #1 (`PushCubeShort`, `★`, $M=1$).
-- `curriculum_learning/train_baseline.py` — Brax PPO baseline training, evaluation, and difficulty logging.
-- `notebooks/01_baseline_push_cube_short.ipynb` — Ready-to-run Google Colab Pro notebook.
-- `tests/test_method_a.py` — Local unit & MuJoCo physics verification tests.
+- `TASKS.md` — Specification of all 50 Franka Panda tasks across 7 skill families.
+- `curriculum_learning/` — Core package:
+  - `rewards.py` — Frozen Method A reward (`METHOD_A_CONFIG`) & 155-D observation builder.
+  - `env_base.py`, `mjx_collision_ext.py` — MuJoCo introspection & custom JAX `(CYLINDER, BOX)` collider.
+  - `tasks/` — `custom_panda_base.py`, 5 pilot task modules, and 7 skill-family modules (`TASK_REGISTRY`: 50 tasks).
+  - `train_baseline.py`, `logging_utils.py` — Brax PPO trainer, early stopping, video/keyframe rendering, and calibration table aggregation.
+- `scripts/` — Execution & reporting CLIs:
+  - `modal_calibration_sweep.py` — Primary parallel Modal L4 sweep runner (isolated subprocess per job, persistent Modal Volume `curriculum-learning-phase1`).
+  - `run_calibration_sweep.py` — Local / single-GPU sharded sweep runner.
+  - `generate_report_assets.py` — Publication figures (`fig1`–`fig4`), Markdown/LaTeX tables, and summary report.
+  - `sync_notebooks.py` — Bundler for the standalone Colab fallback notebook (`notebooks/03_phase1_50task_sweep.ipynb`).
+- `docs/` — Living research & engineering documentation:
+  - `METHODOLOGY.md` — Frozen experimental protocol, equations, and metrics.
+  - `PILOT_DIAGNOSTICS.md` — Complete engineering & scientific issue log (Issues 1–14).
+  - `PROJECT_STATUS_AND_PLAN.md` — Current status, cloud storage map, Phase 1 results, and Phase 2 plan.
+- `tests/` — Unit, pipeline, collider, and 50-task physics verification tests.
 
-## Quickstart (Google Colab Pro)
-1. Upload or push this repository to GitHub and open `notebooks/01_baseline_push_cube_short.ipynb` in Google Colab with an **L4** or **A100** GPU runtime.
-2. Run all cells to install `playground` + `brax`, verify `PushCubeShort`, train the baseline PPO policy (~2–4 min on L4/A100), inspect learning curves, and watch the rendered rollout video.
+## Running Sweeps on Modal
+```bash
+# Run selected shards/seeds in parallel across Modal L4 GPUs:
+modal run --detach scripts/modal_calibration_sweep.py --shards 0,1,2,3 --seeds 1,2
+
+# Download persisted runs locally into runs/phase1_calibration_final/:
+modal volume get --force curriculum-learning-phase1 phase1_calibration_final runs/
+```
 
 ## Local Verification
 ```bash
-pytest -v
+pytest tests/test_method_a.py tests/test_phase1_pipeline.py tests/test_mjx_collision_ext.py -v
 ```

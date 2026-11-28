@@ -1,7 +1,7 @@
 # Project Status, Architecture Inventory & Forward Plan (`Curriculum_Learning`)
 
-> **Purpose:** Single-file resumption & Claude-agent handoff guide so any new session can pick up immediately with zero lost context.
-> **Last Updated:** 2026-11-28 (Pilot v6 + 35-task audit completed)
+> **Purpose:** Single-file resumption & handoff guide so any new session can pick up immediately with zero lost context.
+> **Last Updated:** 2026-11-28 (Phase 1 Pass 1 50/50 complete; Pass 2 seeds 1 & 2 running on Modal)
 
 ---
 
@@ -9,17 +9,22 @@
 
 1. **Repo & Local Python Environment (Windows ARM64 CPU — no local NVIDIA GPU):**
    - Repo root: `c:\Coding\ML\ML_work\Cur_lear_proj\Curriculum_Learning`
-   - Python / pytest: `.\.venv\Scripts\python.exe` and `.\.venv\Scripts\pytest.exe -v`
-   - Local tests run with `impl="jax"` (CPU); Colab GPUs auto-resolve `impl="auto"` → `"warp"` (~40×–50× speedup).
-2. **Google Drive & Active Colab Notebook (via `gdrive` CLI, account `AW.0604@outlook.com`):**
-   - Live Pilot v6 Notebook on Colab: `https://colab.research.google.com/drive/1bDPLOEb6SEMcIMdsE_n5VSi2C008KzRM` (file ID `1bDPLOEb6SEMcIMdsE_n5VSi2C008KzRM`)
-   - Drive runs root: `/content/drive/MyDrive/Curriculum_Learning_Runs/`
-   - Archived pilot folders (keep isolated, never mix): `phase1_calibration/` (v1), `phase1_pilot_v2/`, `phase1_pilot_v3/`, `phase1_pilot_v4/`, `phase1_pilot_v5/`
-   - Active pilot folder to inspect next: **`phase1_pilot_v6/`** (`SortTwoCubes`, `StackTwoCubes`)
-3. **Immediate Action Items for Delegated Claude Agents:**
-   - **Item 1 (Fix 5 `CYLINDER vs BOX` MJX errors in already-written modules — 5 min):** MJX `impl="jax"` does not support `(mjGEOM_CYLINDER, mjGEOM_BOX)` collisions (Panda finger pads are boxes). Replace `type="cylinder"` with `type="capsule"` or primitive `box` in the 5 flagged tasks listed in Section 4 below (30/35 already pass with `nf=0`!).
-   - **Item 2 (Implement the 2 remaining family modules — 10 tasks total):** Create `family_multi_object.py` (4 tasks: #40, #41, #43, #44) and `family_multi_stage.py` (6 tasks: #45–#50) — avoid `type="cylinder"` on any geom that contacts box finger pads or free boxes!
-   - **Item 3 (Wire all 50 tasks + test suite + Colab sweep notebook):** Register all 50 tasks in `curriculum_learning/tasks/__init__.py`, add `tests/test_all_50_tasks.py`, bundle all 7 `family_*.py` in `scripts/sync_notebooks.py`, generate `notebooks/03_phase1_50task_sweep.ipynb`, and run `.\.venv\Scripts\pytest.exe -v`.
+   - Python / pytest: `.\.venv\Scripts\python.exe` and `.\.venv\Scripts\pytest.exe tests/test_method_a.py tests/test_phase1_pipeline.py tests/test_mjx_collision_ext.py -v`
+   - Local tests run with `impl="jax"` (CPU, with custom `(CYLINDER, BOX)` collider in `curriculum_learning/mjx_collision_ext.py`); GPU runs auto-resolve `impl="auto"` → `"warp"`.
+2. **All 50 / 50 Tasks Implemented & Registered:**
+   - `TASK_REGISTRY` and `TASK_METADATA` in `curriculum_learning/tasks/__init__.py` cover all 50 tasks across 7 skill families (`5` pilot modules + `7` `family_*.py` modules).
+3. **Cloud Compute & Storage Map:**
+   - **Primary GPU Runner (Modal):** `scripts/modal_calibration_sweep.py` (workspace `aw-0604`, 10 concurrent L4 containers, fresh OS subprocess per job so CUDA/Warp VRAM resets to 0 MB between jobs).
+   - **Modal Volume:** `curriculum-learning-phase1` mounted at `/vol/runs/phase1_calibration_final/` (holds Modal Shards 0 & 1 `seed=0` + all 50 tasks `seeds 1, 2`).
+   - **Google Drive (Colab Shards 2 & 3 `seed=0` archive):** `phase1_calibration_final` (folder ID `1EtI87eD7gU6UGD12XyA2iPH8OmHNnJqG`, account `AW.0604@outlook.com`). The 4 temporary Colab shard notebooks (`shard0..3`) and old pilot notebooks (`01`, `02`) have been retired and removed; `notebooks/03_phase1_50task_sweep.ipynb` remains as a single Colab fallback.
+   - **Local Canonical Runs Folder (gitignored):** `runs/phase1_calibration_final/` (contains all 26 Modal `seed=0` folders + merged 50-task `combined_summary.csv` and `combined_task_rankings.csv`).
+4. **Phase 1 Pass 1 (`seed=0`, `H=500`, `B=40M`) — 50 / 50 Complete:**
+   - **Success Spread (`S_final`):** 12/50 Mastered (`>=90%`), 9/50 Solvable (`50–89%`), 2/50 Partial (`10–49%`), 4/50 Trace (`>0–9%`), 23/50 Unsolved (`0%`) — **21/50 >= 50%**.
+   - **Difficulty Spread (`D_auc`):** 6 Easy (`<0.35`), 7 Medium (`0.35–0.65`), 10 Hard (`0.65–0.95`), 27 Ultra-Hard (`>=0.95`, graded by `final_kp_dist` `4.3–28.7 cm`).
+   - **Single-seed outliers to verify in Pass 2:** `PushCubeShort` (`0%`, `kp=10.00 cm` — keyframes confirmed arm parked on cube without pushing) and `LiftCubeStraight` (`0%`, `kp=19.68 cm`).
+5. **Current Active Step & Next Actions:**
+   - **Running now:** Phase 1 Pass 2 (`seeds 1, 2` across all 50 tasks = 100 L4 jobs, video rendering disabled) on Modal (`scripts/modal_calibration_sweep.py --shards 0,1,2,3 --seeds 1,2`).
+   - **Next:** Download Pass 2 runs from Modal Volume (`modal volume get --force curriculum-learning-phase1 phase1_calibration_final runs/`), merge with Colab `seed=0` folders, run `rebuild_phase1_tables()` + `scripts/generate_report_assets.py`, then lock Phase 2 task splits (Easy / Medium / Hard / Uniform / Curriculum + Held-Out) and implement `train_multitask.py` & `eval_transfer.py`.
 
 ---
 

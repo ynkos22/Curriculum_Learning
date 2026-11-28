@@ -250,7 +250,7 @@ class TestMethodARewardAndObs(unittest.TestCase):
         self.assertEqual(summary["steps_to_80pct"], 2_000_000.0)
         self.assertGreater(summary["success_auc"], 0.5)
 
-        nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "01_baseline_push_cube_short.ipynb"
+        nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "03_phase1_50task_sweep.ipynb"
         with open(nb_path, "r", encoding="utf-8") as f:
             nb = json.load(f)
         self.assertIn("cells", nb)

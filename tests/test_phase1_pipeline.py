@@ -113,8 +113,8 @@ class TestPhase1Pipeline(unittest.TestCase):
             strip_path = save_rollout_filmstrip(dummy_frames, report_dir / "strip.png", title="Test")
             self.assertTrue(strip_path.is_file())
 
-    def test_pilot_notebook_json_valid(self):
-        nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "02_hard_tasks_pilot.ipynb"
+    def test_sweep_notebook_json_valid(self):
+        nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "03_phase1_50task_sweep.ipynb"
         with open(nb_path, "r", encoding="utf-8") as f:
             nb = json.load(f)
         self.assertIn("cells", nb)
