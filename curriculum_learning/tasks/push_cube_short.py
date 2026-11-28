@@ -44,13 +44,22 @@ class PushCubeShortConfig:
     spawn_y_range: Tuple[float, float] = (-0.05, 0.05)
     push_distance: float = 0.10  # 10 cm straight ahead (+x)
     action_scale: float = 0.04
-    impl: str = "jax"  # Pure JAX MJX backend (portable across CPU & Colab GPU)
+    impl: str = "auto"  # 'warp' on GPU, 'jax' on CPU
 
 
 class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
     """Task #1 (★, M=1): Push a cube 10 cm straight ahead on the table."""
 
-    def __init__(self, task_config: Optional[PushCubeShortConfig] = None):
+    task_name = "PushCubeShort"
+    skill_family = "non_prehensile_push"
+    num_entities = 1
+    est_difficulty = 1
+
+    def __init__(
+        self,
+        task_config: Optional[PushCubeShortConfig] = None,
+        impl: str = "auto",
+    ):
         # Lazy imports avoid stale None bindings after %pip install in notebooks
         # and surface the exact missing dependency if an import fails.
         import jax
@@ -58,18 +67,27 @@ class PushCubeShort(MethodAPandaBase, _MJX_ENV_BASE):
         from mujoco import mjx
         from mujoco_playground import registry
 
+        from curriculum_learning.tasks.custom_panda_base import resolve_impl
+
         self._jax = jax
         self._jnp = jnp
         self._mjx = mjx
 
         self.task_config = task_config or PushCubeShortConfig()
+        effective_impl = (
+            self.task_config.impl
+            if (impl == "auto" and self.task_config.impl != "auto")
+            else impl
+        )
+        resolved_impl = resolve_impl(effective_impl)
+
         base_cfg = registry.get_default_config("PandaPickCube")
         if hasattr(base_cfg, "action_scale"):
             base_cfg.action_scale = self.task_config.action_scale
         if hasattr(base_cfg, "episode_length"):
             base_cfg.episode_length = self.task_config.episode_length
         if hasattr(base_cfg, "impl"):
-            base_cfg.impl = self.task_config.impl
+            base_cfg.impl = resolved_impl
 
         self._config = base_cfg
         self._base_env = registry.load("PandaPickCube", config=base_cfg)
