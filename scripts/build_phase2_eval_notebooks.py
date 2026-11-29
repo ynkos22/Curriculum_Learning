@@ -277,24 +277,32 @@ plt.show()
 
 def build_finetune_notebook(shard_idx: int, num_shards: int, bundle: Dict[str, str]) -> Dict[str, Any]:
     shard_str = f"{shard_idx}/{num_shards}"
-    md_intro = f"""# Phase 2 Transfer Evaluation — Stage 2: Fine-Tuning (Shard `{shard_str}`)
+    zeroshot_note = (
+        "\n- **Includes Stage 1 Zero-Shot Eval:** Automatically runs all available checkpoints across all 14 held-out tasks (~5–10 min) before fine-tuning if `zero_shot_results.csv` does not yet exist."
+        if shard_idx == 0
+        else ""
+    )
+    md_intro = f"""# Phase 2 Transfer Evaluation — Overnight Runner (Shard `{shard_str}`)
 
 Pre-configured Colab Pro notebook (**zero edits needed — just `Runtime → Run all`**).
-Runs shard **`{shard_str}`** of Stage 2 PPO fine-tuning from Phase 2 pretrained checkpoints (`best_params.pkl`, policy weights only with `restore_value_fn=False`) across the 14 strictly unseen Held-Out tasks:
-- **Budget:** `40M` env steps per `(condition, seed, task)` (`H = 500`, `num_evals = 40`, `num_envs = 2048` on L4/A100, `512` on T4)
+Runs shard **`{shard_str}`** of Phase 2 PPO transfer evaluation from pretrained checkpoints (`best_params.pkl`, policy weights + obs normalizer with `restore_value_fn=False`) across all 14 strictly unseen Held-Out tasks:{zeroshot_note}
+- **Budget:** `40M` env steps per `(condition, seed, task)` (`H = 500`, `num_evals = 40`, `num_envs = 2048` on L4/A100, `512` on T4) — yields exact `0 / 5M / 10M / 20M / 40M` transfer horizons in one pass
 - **Resumable:** Automatically skips any run already completed in Google Drive (`Curriculum_Learning_Runs/phase2_transfer/<condition>/seed_<seed>/<task_name>/summary.json`)
-- **CUDA-safe:** Runs each fine-tuning job in a fresh OS subprocess with local `/tmp/jax_cache_phase2_ft` so Warp/CUDA VRAM resets cleanly between tasks
+- **CUDA-safe:** Runs each job in a fresh OS subprocess with local `/tmp/jax_cache_phase2_ft` so Warp/CUDA VRAM resets cleanly between tasks
 """
 
-    cell3_config = f'''# 3. Pre-configured Stage 2 fine-tuning settings (Shard {shard_str})
+    run_zeroshot_default = "True" if shard_idx == 0 else "False"
+    cell3_config = f'''# 3. Pre-configured Phase 2 evaluation settings (Shard {shard_str})
 import subprocess
 from curriculum_learning.phase2_splits import HELD_OUT_ALL
 
 SHARD = "{shard_str}"
+RUN_ZEROSHOT_FIRST = {run_zeroshot_default}  # Shard 0/2 runs Stage 1 zero-shot eval first (auto-skips if CSV exists)
 CONDITIONS = ["easy", "medium", "hard", "uniform", "curriculum"]
 SEEDS = [0, 1, 2]
 TASKS = list(HELD_OUT_ALL)
 CKPT_NAME = "best_params.pkl"
+ZEROSHOT_CKPTS = ["best_params.pkl", "params.pkl", "ckpt_40M.pkl", "ckpt_80M.pkl", "ckpt_120M.pkl"]
 NUM_TIMESTEPS = 40_000_000
 EPISODE_LENGTH = 500
 NUM_EVALS = 40
@@ -342,6 +350,37 @@ env = os.environ.copy()
 env["MUJOCO_GL"] = "egl"
 env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
 env["PYTHONPATH"] = str(REPO_DIR)
+
+# Optional Stage 1 Zero-Shot Eval (enabled on Shard 0/2; auto-skips if CSV already exists)
+ZEROSHOT_CSV = TRANSFER_DIR / "zero_shot_results.csv"
+if RUN_ZEROSHOT_FIRST:
+    if not FORCE_RERUN and ZEROSHOT_CSV.is_file() and ZEROSHOT_CSV.stat().st_size > 0:
+        print(f"[SKIP] Zero-shot eval already complete at {ZEROSHOT_CSV}", flush=True)
+    else:
+        print("\\n" + "=" * 70)
+        print("[START] Stage 1 Zero-Shot Evaluation ->", ZEROSHOT_CSV)
+        print("=" * 70, flush=True)
+        zs_cmd = [
+            sys.executable, "-m", "curriculum_learning.eval_transfer",
+            "--mode", "zeroshot",
+            "--pretrain_dir", str(PRETRAIN_DIR),
+            "--output_csv", str(ZEROSHOT_CSV),
+            "--conditions", ",".join(CONDITIONS),
+            "--seeds", ",".join(str(s) for s in SEEDS),
+            "--ckpt_names", ",".join(ZEROSHOT_CKPTS),
+            "--eval_num_episodes", "64",
+            "--episode_length", str(EPISODE_LENGTH),
+        ]
+        zs_t0 = time.time()
+        for zs_attempt in (1, 2):
+            zs_proc = subprocess.run(zs_cmd, env=env, check=False)
+            if zs_proc.returncode == 0:
+                print(f"[DONE] Zero-shot eval finished in {(time.time() - zs_t0)/60:.1f}m", flush=True)
+                break
+            if zs_attempt == 1:
+                print(f"[RETRY] Zero-shot eval exited with code {zs_proc.returncode}; retrying...", flush=True)
+            else:
+                print(f"[WARN] Zero-shot eval failed after 2 attempts; continuing to fine-tuning.", flush=True)
 
 completed_now = 0
 skipped = 0
