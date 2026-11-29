@@ -157,6 +157,16 @@ def train_multitask(
 
     _ensure_brax_jax_compat()
 
+    # Explicitly initialize Warp before building multiple MJX scenes to avoid
+    # lazy-init `Warp error: unknown stream` inside XLA FFI CUDA graph capture.
+    if impl != "jax":
+        try:
+            import warp as wp  # type: ignore
+
+            wp.init()
+        except Exception:
+            pass
+
     from brax.training import types as brax_types
     from brax.training.acme import running_statistics, specs
     from brax.training.agents.ppo import losses as ppo_losses
@@ -395,7 +405,7 @@ def train_multitask(
         per_task_rew: List[float] = []
         per_task_kp: List[float] = []
         for t in pool_tasks:
-            m = eval_fns[t](params_tuple, eval_rng)
+            m = jax.block_until_ready(eval_fns[t](params_tuple, eval_rng))
             per_task_succ[t] = float(m["episode_success_rate"])
             per_task_rew.append(float(m["eval_reward"]))
             per_task_kp.append(float(m["mean_final_kp_dist_m"]))

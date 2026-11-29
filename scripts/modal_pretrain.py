@@ -95,7 +95,7 @@ def run_pretrain_job(
     vol.reload()
     phase_dir = Path(VOL_MOUNT) / PHASE_SUBDIR
     run_dir = phase_dir / condition / f"seed_{seed}"
-    jax_cache_dir = Path(VOL_MOUNT) / "_jax_cache_l4"
+    jax_cache_dir = Path("/tmp/jax_cache_l4")
     phase_dir.mkdir(parents=True, exist_ok=True)
     jax_cache_dir.mkdir(parents=True, exist_ok=True)
 
@@ -137,9 +137,20 @@ def run_pretrain_job(
     env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
     env["PYTHONPATH"] = "/root/project"
 
-    proc = subprocess.run(cmd, env=env, check=False)
-    if proc.returncode != 0:
-        raise RuntimeError(f"Subprocess exited with code {proc.returncode}")
+    # Retry once in a fresh subprocess in case of a transient Warp CUDA stream init error.
+    max_attempts = 2
+    for attempt in range(1, max_attempts + 1):
+        proc = subprocess.run(cmd, env=env, check=False)
+        if proc.returncode == 0:
+            break
+        if attempt < max_attempts:
+            print(
+                f"[RETRY {attempt}/{max_attempts - 1}] {condition} seed={seed} "
+                f"exited with code {proc.returncode}; retrying in fresh subprocess...",
+                flush=True,
+            )
+        else:
+            raise RuntimeError(f"Subprocess exited with code {proc.returncode}")
 
     vol.commit()
     elapsed = time.time() - t0
