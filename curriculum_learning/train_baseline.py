@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import functools
 import json
+import pickle
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -466,6 +467,10 @@ def train_baseline(
     video_height: int = 240,
     video_stride: int = 2,
     phase_dir: Optional[str] = None,
+    restore_params_path: Optional[str] = None,
+    restore_value_fn: bool = False,
+    source_condition: Optional[str] = None,
+    pretrain_seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Train a baseline Brax PPO policy on a Method A task and evaluate it."""
     import jax
@@ -505,34 +510,53 @@ def train_baseline(
     if resolved_run_dir is not None:
         logger = ExperimentLogger(resolved_run_dir)
         logger.reset_history()
-        logger.write_config(
-            {
-                "task_name": task_name,
-                "skill_family": skill_family,
-                "num_entities": num_entities,
-                "seed": int(seed),
-                "num_timesteps": int(num_timesteps),
-                "num_envs": int(num_envs),
-                "episode_length": int(episode_length),
-                "num_evals": int(num_evals),
-                "learning_rate": float(learning_rate),
-                "max_grad_norm": float(max_grad_norm) if max_grad_norm is not None else None,
-                "batch_size": int(batch_size),
-                "num_minibatches": int(num_minibatches),
-                "num_updates_per_batch": int(num_updates_per_batch),
-                "unroll_length": int(unroll_length),
-                "discounting": float(discounting),
-                "entropy_cost": float(entropy_cost),
-                "impl": str(impl),
-                "eval_num_episodes": int(eval_num_episodes),
-                "sustained_steps": int(sustained_steps),
-                "early_stop_threshold": early_stop_threshold,
-                "early_stop_consecutive": int(early_stop_consecutive),
-                "jax_cache_dir": jax_cache_dir,
-                "save_video": bool(save_video),
-                "phase_dir": phase_dir,
-            }
-        )
+        config_payload: Dict[str, Any] = {
+            "task_name": task_name,
+            "skill_family": skill_family,
+            "num_entities": num_entities,
+            "seed": int(seed),
+            "num_timesteps": int(num_timesteps),
+            "num_envs": int(num_envs),
+            "episode_length": int(episode_length),
+            "num_evals": int(num_evals),
+            "learning_rate": float(learning_rate),
+            "max_grad_norm": float(max_grad_norm) if max_grad_norm is not None else None,
+            "batch_size": int(batch_size),
+            "num_minibatches": int(num_minibatches),
+            "num_updates_per_batch": int(num_updates_per_batch),
+            "unroll_length": int(unroll_length),
+            "discounting": float(discounting),
+            "entropy_cost": float(entropy_cost),
+            "impl": str(impl),
+            "eval_num_episodes": int(eval_num_episodes),
+            "sustained_steps": int(sustained_steps),
+            "early_stop_threshold": early_stop_threshold,
+            "early_stop_consecutive": int(early_stop_consecutive),
+            "jax_cache_dir": jax_cache_dir,
+            "save_video": bool(save_video),
+            "phase_dir": phase_dir,
+        }
+        if restore_params_path is not None:
+            config_payload["restore_params_path"] = str(restore_params_path)
+            config_payload["restore_value_fn"] = bool(restore_value_fn)
+        if source_condition is not None:
+            config_payload["source_condition"] = str(source_condition)
+        if pretrain_seed is not None:
+            config_payload["pretrain_seed"] = int(pretrain_seed)
+        logger.write_config(config_payload)
+
+    loaded_params: Any = None
+    if restore_params_path is not None:
+        ckpt_path = Path(restore_params_path)
+        if not ckpt_path.is_file():
+            raise FileNotFoundError(f"restore_params_path not found: {ckpt_path}")
+        with open(ckpt_path, "rb") as f:
+            loaded_params = pickle.load(f)
+        if not (isinstance(loaded_params, tuple) and len(loaded_params) == 3):
+            raise ValueError(
+                f"Expected pickled 3-tuple (normalizer, policy, value) in {ckpt_path}, "
+                f"got {type(loaded_params).__name__}"
+            )
 
     network_factory = functools.partial(
         ppo_networks.make_ppo_networks,
@@ -619,6 +643,11 @@ def train_baseline(
                 )
                 raise _EarlyStopTriggered()
 
+    restore_kwargs: Dict[str, Any] = {}
+    if loaded_params is not None:
+        restore_kwargs["restore_params"] = loaded_params
+        restore_kwargs["restore_value_fn"] = bool(restore_value_fn)
+
     status = "completed"
     try:
         make_inference_fn, params, final_metrics = ppo.train(
@@ -644,6 +673,7 @@ def train_baseline(
             network_factory=network_factory,
             policy_params_fn=policy_params_fn,
             seed=seed,
+            **restore_kwargs,
         )
     except _EarlyStopTriggered:
         make_inference_fn = latest_make_policy
@@ -656,7 +686,7 @@ def train_baseline(
         budget_steps=num_timesteps,
         status=status,
     )
-    summary_payload = {
+    summary_payload: Dict[str, Any] = {
         "task_name": task_name,
         "skill_family": skill_family,
         "num_entities": num_entities,
@@ -665,6 +695,13 @@ def train_baseline(
         "best_success_rate": float(best_score[0]) if best_params is not None else 0.0,
         **calibration_summary,
     }
+    if restore_params_path is not None:
+        summary_payload["restore_params_path"] = str(restore_params_path)
+        summary_payload["restore_value_fn"] = bool(restore_value_fn)
+    if source_condition is not None:
+        summary_payload["source_condition"] = str(source_condition)
+    if pretrain_seed is not None:
+        summary_payload["pretrain_seed"] = int(pretrain_seed)
 
     # Final deterministic evaluation (reuses compiled evaluator if available).
     if jit_eval_fn is not None and params is not None:
@@ -807,6 +844,10 @@ def main() -> None:
     parser.add_argument("--early_stop_consecutive", type=int, default=3)
     parser.add_argument("--jax_cache_dir", type=str, default=None)
     parser.add_argument("--save_video", action="store_true")
+    parser.add_argument("--restore_params_path", type=str, default=None)
+    parser.add_argument("--restore_value_fn", action="store_true")
+    parser.add_argument("--source_condition", type=str, default=None)
+    parser.add_argument("--pretrain_seed", type=int, default=None)
     args = parser.parse_args()
 
     output_dir = args.output_dir
@@ -841,6 +882,10 @@ def main() -> None:
         jax_cache_dir=args.jax_cache_dir,
         save_video=args.save_video,
         phase_dir=args.phase_dir,
+        restore_params_path=args.restore_params_path,
+        restore_value_fn=args.restore_value_fn,
+        source_condition=args.source_condition,
+        pretrain_seed=args.pretrain_seed,
     )
     print("\n=== Post-Training Evaluation ===")
     print(json.dumps(out["result"]["eval_summary"], indent=2))
