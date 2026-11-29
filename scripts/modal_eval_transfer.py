@@ -100,26 +100,26 @@ def run_zeroshot_on_modal(
     output_csv = transfer_dir / "zero_shot_results.csv"
     transfer_dir.mkdir(parents=True, exist_ok=True)
 
-    cond_arg = (
-        conditions
+    cond_list = (
+        [c.strip() for c in conditions.split(",") if c.strip()]
         if isinstance(conditions, str)
-        else ",".join(str(c).strip() for c in conditions if str(c).strip())
+        else [str(c).strip() for c in conditions if str(c).strip()]
     )
-    seed_arg = (
-        seeds
+    seed_list = (
+        [s.strip() for s in seeds.replace(",", " ").split() if s.strip()]
         if isinstance(seeds, str)
-        else ",".join(str(s) for s in seeds)
+        else [str(s) for s in seeds]
     )
-    ckpt_arg = (
-        ckpt_names
+    ckpt_list = (
+        [c.strip() for c in ckpt_names.split(",") if c.strip()]
         if isinstance(ckpt_names, str)
-        else ",".join(str(c).strip() for c in ckpt_names if str(c).strip())
+        else [str(c).strip() for c in ckpt_names if str(c).strip()]
     )
 
     t0 = time.time()
     print(
-        f"[START] Zero-shot eval | conditions={cond_arg} | seeds={seed_arg} | "
-        f"ckpts={ckpt_arg} | episodes={eval_num_episodes} | H={episode_length}",
+        f"[START] Zero-shot eval | conditions={cond_list} | seeds={seed_list} | "
+        f"ckpts={ckpt_list} | episodes={eval_num_episodes} | H={episode_length}",
         flush=True,
     )
     cmd = [
@@ -133,11 +133,11 @@ def run_zeroshot_on_modal(
         "--output_csv",
         str(output_csv),
         "--conditions",
-        cond_arg,
+        *cond_list,
         "--seeds",
-        seed_arg,
+        *seed_list,
         "--ckpt_names",
-        ckpt_arg,
+        *ckpt_list,
         "--eval_num_episodes",
         str(eval_num_episodes),
         "--episode_length",
