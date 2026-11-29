@@ -275,7 +275,13 @@ plt.show()
     )
 
 
-def build_finetune_notebook(shard_idx: int, num_shards: int, bundle: Dict[str, str]) -> Dict[str, Any]:
+def build_finetune_notebook(
+    shard_idx: int,
+    num_shards: int,
+    bundle: Dict[str, str],
+    seeds: List[int] | None = None,
+) -> Dict[str, Any]:
+    seed_list = seeds if seeds is not None else [0, 1, 2]
     shard_str = f"{shard_idx}/{num_shards}"
     zeroshot_note = (
         "\n- **Includes Stage 1 Zero-Shot Eval:** Automatically runs all available checkpoints across all 14 held-out tasks (~5–10 min) before fine-tuning if `zero_shot_results.csv` does not yet exist."
@@ -299,7 +305,7 @@ from curriculum_learning.phase2_splits import HELD_OUT_ALL
 SHARD = "{shard_str}"
 RUN_ZEROSHOT_FIRST = {run_zeroshot_default}  # Shard 0/2 runs Stage 1 zero-shot eval first (auto-skips if CSV exists)
 CONDITIONS = ["easy", "medium", "hard", "uniform", "curriculum"]
-SEEDS = [0, 1, 2]
+SEEDS = {seed_list}
 TASKS = list(HELD_OUT_ALL)
 CKPT_NAME = "best_params.pkl"
 ZEROSHOT_CKPTS = ["best_params.pkl", "params.pkl", "ckpt_40M.pkl", "ckpt_80M.pkl", "ckpt_120M.pkl"]
@@ -550,6 +556,7 @@ def main() -> None:
         (nb_dir / "05_phase2_zeroshot_eval.ipynb", build_zeroshot_notebook(bundle)),
         (nb_dir / "06_phase2_finetune_shard0.ipynb", build_finetune_notebook(0, 2, bundle)),
         (nb_dir / "06_phase2_finetune_shard1.ipynb", build_finetune_notebook(1, 2, bundle)),
+        (nb_dir / "06_phase2_finetune_seed1_overnight.ipynb", build_finetune_notebook(0, 1, bundle, seeds=[1])),
     ]
     for out, nb in outputs:
         out.write_text(json.dumps(nb, indent=1), encoding="utf-8")
