@@ -147,32 +147,70 @@ def run_hero_job(
         vol.commit()
 
     # Render all 5 horizon snapshots in a clean subprocess (impl="jax" avoids Warp stream issues).
-    render_script = (
-        "import os, pickle; os.environ['MUJOCO_GL']='egl'; "
-        "import mediapy as media; "
-        "from pathlib import Path; "
-        "from brax.training.acme import running_statistics; "
-        "from brax.training.agents.ppo import networks as ppo_networks; "
-        "from curriculum_learning.train_baseline import _ensure_brax_jax_compat, _make_task_safe, render_rollout_frames, save_rollout_filmstrip; "
-        "_ensure_brax_jax_compat(); "
-        f"run_dir = Path({str(run_dir)!r}); "
-        f"env = _make_task_safe({task_name!r}, impl='jax'); "
-        "ppo_net = ppo_networks.make_ppo_networks(int(env.observation_size), int(env.action_size), preprocess_observations_fn=running_statistics.normalize, policy_hidden_layer_sizes=(256,256,256), value_hidden_layer_sizes=(256,256,256)); "
-        "make_policy = ppo_networks.make_inference_fn(ppo_net); "
-        "for m in [0, 5, 10, 20, 40]: "
-        "    ckpt = run_dir / f'ckpt_{m}M.pkl'; "
-        "    if not ckpt.is_file(): continue; "
-        "    params = pickle.load(open(ckpt, 'rb')); "
-        f"    frames, st = render_rollout_frames(env, make_policy, params, episode_length=500, seed={seed + 1000}, height=240, width=320, render_stride=2); "
-        "    media.write_video(str(run_dir / f'rollout_{m}M.mp4'), frames, fps=25); "
-        f"    save_rollout_filmstrip(frames, run_dir / f'keyframes_{{m}}M.png', num_keyframes=5, title=f'{condition} -> {task_name} @ {{m}}M (succ={{int(st[\"final_success\"])}}, kp={{st[\"final_keypoint_dist_m\"]*100:.1f}}cm)'); "
-        "print('Rendered all 5 horizons cleanly!', flush=True)"
+    render_script = """
+import os, pickle, sys
+os.environ["MUJOCO_GL"] = "egl"
+from pathlib import Path
+import mediapy as media
+from brax.training.acme import running_statistics
+from brax.training.agents.ppo import networks as ppo_networks
+from curriculum_learning.train_baseline import (
+    _ensure_brax_jax_compat,
+    _make_task_safe,
+    render_rollout_frames,
+    save_rollout_filmstrip,
+)
+
+run_dir = Path(sys.argv[1])
+task_name = sys.argv[2]
+condition = sys.argv[3]
+seed = int(sys.argv[4])
+
+_ensure_brax_jax_compat()
+env = _make_task_safe(task_name, impl="jax")
+ppo_net = ppo_networks.make_ppo_networks(
+    int(env.observation_size),
+    int(env.action_size),
+    preprocess_observations_fn=running_statistics.normalize,
+    policy_hidden_layer_sizes=(256, 256, 256),
+    value_hidden_layer_sizes=(256, 256, 256),
+)
+make_policy = ppo_networks.make_inference_fn(ppo_net)
+
+for m in [0, 5, 10, 20, 40]:
+    ckpt = run_dir / f"ckpt_{m}M.pkl"
+    if not ckpt.is_file():
+        continue
+    with open(ckpt, "rb") as f:
+        params = pickle.load(f)
+    frames, st = render_rollout_frames(
+        env,
+        make_policy,
+        params,
+        episode_length=500,
+        seed=seed + 1000,
+        height=240,
+        width=320,
+        render_stride=2,
     )
+    media.write_video(str(run_dir / f"rollout_{m}M.mp4"), frames, fps=25)
+    save_rollout_filmstrip(
+        frames,
+        run_dir / f"keyframes_{m}M.png",
+        num_keyframes=5,
+        title=f"{condition} -> {task_name} @ {m}M (succ={int(st['final_success'])}, kp={st['final_keypoint_dist_m']*100:.1f}cm)",
+    )
+print("Rendered all 5 horizons cleanly!", flush=True)
+"""
     env = os.environ.copy()
     env["MUJOCO_GL"] = "egl"
     env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
     env["PYTHONPATH"] = "/root/project"
-    proc = subprocess.run([sys.executable, "-c", render_script], env=env, check=False)
+    proc = subprocess.run(
+        [sys.executable, "-c", render_script, str(run_dir), task_name, condition, str(seed)],
+        env=env,
+        check=False,
+    )
     if proc.returncode != 0:
         raise RuntimeError(f"Render subprocess exited with code {proc.returncode}")
 
