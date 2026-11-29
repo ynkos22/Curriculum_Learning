@@ -245,7 +245,38 @@ This living document records every technical, physical, algorithmic, and infrast
 * **Category:** Phase 1 Calibration Variance (Pass 1 `seed=0` vs. Pass 2 `seeds 1, 2`)
 * **Symptom:** Across all 50 Pass 1 (`seed=0`, `H=500`, `B=40M`) runs, 21/50 tasks reached `>= 50%` success (6 Easy, 7 Medium, 10 Hard, 27 Ultra-Hard), but two simpler single-entity tasks stalled at `0.0%` on `seed=0`: `PushCubeShort` (`kp=10.00 cm`) and `LiftCubeStraight` (`kp=19.68 cm`), even though harder variants (`PickPlaceCube` 69.8%, `PickPlaceCube6DoF` 64.1%) solved.
 * **Root Cause:** Visual inspection of `PushCubeShort/seed_0/rollout_keyframes.png` confirmed the arm reached down and parked directly on the cube from `t=25%` to `100%` without pushing it — a single-seed reach-reward local minimum (longer `H=500` gives hover policies more steps to accumulate reach reward if early exploration misses the push).
-* **Resolution:** Confirmed why multi-seed calibration is essential; launched Pass 2 (`seeds 1, 2` across all 50 tasks on Modal) to average out single-seed outliers before locking Phase 2 difficulty splits.
+* **Resolution:** Confirmed why multi-seed calibration is essential; launched Pass 2 (`seeds 1, 2` across all 50 tasks on Modal) to average out single-seed outliers before locking Phase 2 difficulty splits. Pass 2 vindicated this immediately (`PushCubeShort` jumped to 81% on `seed=2`, `RollCylinderToZone` to 97%, `ThreadRingOnPeg` to 66%, `LiftGateAndPushCube` to 58%).
+
+---
+
+### Issue 18 — `Warp error: unknown stream` During Multi-Task Pretraining Startup (`train_multitask.py`)
+* **Category:** Warp CUDA Graph Capture / Multi-Scene Compilation (`curriculum_learning/train_multitask.py`, `scripts/modal_pretrain.py`)
+* **Symptom:** During Phase 2 multi-task pretraining (`K=6` concurrent MJX scenes per container), `medium` and `curriculum` intermittently crashed at `step=0` inside `jit__eval_fn` with `RuntimeError: Warp error: unknown stream` inside `wp.ScopedCapture()`.
+* **Root Cause:** Lazy Warp initialization inside XLA's FFI callback across 6 back-to-back compiled scene evaluators (compounded by concurrent containers sharing a network-mounted XLA cache).
+* **Fix Applied:** Added explicit `wp.init()` before building MJX environments, `jax.block_until_ready(...)` between per-task evals, switched Modal/Colab runners to container-local `/tmp/jax_cache_*`, and added 1 automatic fresh-subprocess retry. All remaining Phase 2 pretraining and 140/140 Modal fine-tuning jobs completed with zero failures.
+
+---
+
+### Issue 19 — `ThreadRingOnPeg` Thin-Wall Soft-Contact Tunneling Exploit (Phase 2 Rollout Audit)
+* **Category:** Physics / Contact Tunneling (`curriculum_learning/tasks/family_precision.py`, Phase 2 visual rollout audit)
+* **Symptom:** Visual audit of `seed=0` Phase 2 rollout videos (`runs/phase2_transfer/hard/seed_0/ThreadRingOnPeg/rollout.mp4`) revealed that the policy pushed the hollow magenta ring sideways straight through the vertical cylindrical peg into the translucent `mocap_target` marker instead of lifting it up and over the top of the peg.
+* **Root Cause:** Direct contact inspection confirmed collision masks **are** enabled and active (`CPU MuJoCo: [('peg_cyl', 'ring_right', -0.02)]`, `MJX jax: 4 active contacts, min_dist = -0.0199 m`). However, the ring bars are ultra-thin (`12 mm` total width, `size="0.006"` half-width) and ultra-light (`density="300"`, ~20 g) with soft `solref="0.01 1"`. Against the stiff high-gain Panda arm (`kp=4500`), a thin 12 mm bar can be jammed sideways through the 14 mm radius peg via soft-contact penetration/tunneling. *(Note: the second translucent ring at the peg base is the `contype="0"` visual goal marker and is expected to overlap.)*
+* **Impact & Scientific Handling:**
+  * **Frozen benchmark integrity:** Do NOT silently edit `ThreadRingOnPeg` mid-Phase 2 (which would invalidate Phase 1 vs. Phase 2 comparability).
+  * **Sensitivity check:** Even if `ThreadRingOnPeg` is excluded from the 14-task Held-Out suite, the core Phase 2 finding (`Hard-Only > Medium-Only >> Uniform > Scratch ≈ Easy ≈ Curriculum`) holds decisively across the remaining 13 tasks (`ReorientLBlockOnTable` 88.3% vs 40.4% vs 0.5%, `LiftCubeStraight` 99.5% vs 0% vs 0%, `PickPlaceThinStick` 82.6% vs 0% vs 55.4%, `PushCubeShort` 74.2% vs 0.8% vs 17.0%, `SlideSwitchLinear` 100% zero-shot).
+  * **Recommended fix for any future v2 benchmark:** Thicken the ring bars (e.g., `size="0.010"` / 20 mm), stiffen `solref="0.004 1"`, and increase peg height (`0.12 m`) so sideways jamming is physically impossible.
+
+---
+
+### Issue 20 — Multi-Stage ($M=2$) Compositional Transfer Wall Under Flat Reactive PPO (Phase 2 Rollout Audit)
+* **Category:** Scientific Boundary / Algorithm Limit (`OpenDrawerAndPlaceCube`, `SortTwoCubes`, `StackTwoCubes`)
+* **Symptom:** Despite dramatic zero-shot and fine-tuning transfer on unseen single-entity ($M=1$) tasks — including ultra-hard tasks (`LiftCubeStraight` 0% → 99.5%, `ReorientLBlockOnTable` 0.5% → 88.3%) — all 5 pretraining conditions remained at `0.0%` on all three held-out $M=2$ compositional/multi-stage tasks.
+* **Root Cause (confirmed visually in `seed=0` rollout strips):**
+  * `hard -> OpenDrawerAndPlaceCube`: cleanly opens the drawer by `t=25–50%` (Stage 1 solved), then parks over the open drawer through `t=100%` without fetching the blue cube.
+  * `hard -> SortTwoCubes`: places the blue cube onto its target by `t=25%` (Stage 1 solved), then parks on it without moving the green cube.
+  * `hard -> StackTwoCubes`: aligns the base cube by `t=50%`, then parks without picking up the second cube.
+  * Two structural bottlenecks explain this: (1) 5/6 `hard` tasks (and 6/6 `medium` tasks) are $M=1$, so Entity Slot 2 is almost always zero during pretraining; and (2) flat reactive PPO shrinks its state-independent global action noise $\sigma$ once Stage 1 is solved, preventing exploration away from the Stage-1 object to initiate Stage 2 (same mechanism as Pilots v4–v8).
+* **Significance for Paper:** Establishes a clean empirical boundary: hard-task pretraining strongly transfers **single-stage dexterous motor primitives** (even out-of-family), but flat reactive PPO pretraining alone does **not** solve compositional multi-stage sequencing without hierarchical policies, multi-entity pretraining, or improved exploration.
 
 ---
 
