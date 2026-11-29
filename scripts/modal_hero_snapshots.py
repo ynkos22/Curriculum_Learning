@@ -165,7 +165,7 @@ def run_hero_job(
         "    params = pickle.load(open(ckpt, 'rb')); "
         f"    frames, st = render_rollout_frames(env, make_policy, params, episode_length=500, seed={seed + 1000}, height=240, width=320, render_stride=2); "
         "    media.write_video(str(run_dir / f'rollout_{m}M.mp4'), frames, fps=25); "
-        f"    save_rollout_filmstrip(frames, run_dir / f'keyframes_{m}M.png', num_keyframes=5, title=f'{condition} -> {task_name} @ {{m}}M (succ={{int(st[\"final_success\"])}}, kp={{st[\"final_keypoint_dist_m\"]*100:.1f}}cm)'); "
+        f"    save_rollout_filmstrip(frames, run_dir / f'keyframes_{{m}}M.png', num_keyframes=5, title=f'{condition} -> {task_name} @ {{m}}M (succ={{int(st[\"final_success\"])}}, kp={{st[\"final_keypoint_dist_m\"]*100:.1f}}cm)'); "
         "print('Rendered all 5 horizons cleanly!', flush=True)"
     )
     env = os.environ.copy()
