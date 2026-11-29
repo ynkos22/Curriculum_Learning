@@ -93,8 +93,15 @@ def render_task_rollouts(
     vol.reload()
 
     t0 = time.time()
-    # Use impl="jax" for single-episode rollout (avoids Warp FFI stream issues and is fast on L4).
-    env = _make_task_safe(task_name, impl="jax")
+    # Use impl="auto" (resolves to "warp" on Modal L4 GPU) so rendered rollouts
+    # match the exact physics backend used during training and evaluation.
+    try:
+        import warp as wp  # type: ignore
+
+        wp.init()
+    except Exception:
+        pass
+    env = _make_task_safe(task_name, impl="auto", naconmax=4096, naccdmax=4096)
     ppo_net = ppo_networks.make_ppo_networks(
         observation_size=int(env.observation_size),
         action_size=int(env.action_size),
@@ -165,6 +172,7 @@ def render_task_rollouts(
 def main(
     seed: int = 0,
     conditions: str = "easy,medium,hard,uniform,curriculum",
+    tasks: str = "all",
     include_zeroshot: bool = True,
 ) -> None:
     import sys
@@ -174,10 +182,15 @@ def main(
     from curriculum_learning.phase2_splits import HELD_OUT_ALL
 
     cond_list = [c.strip() for c in conditions.split(",") if c.strip()]
-    jobs = [(t, cond_list, seed, 500, include_zeroshot) for t in HELD_OUT_ALL]
+    task_list = (
+        list(HELD_OUT_ALL)
+        if tasks.strip().lower() == "all"
+        else [t.strip() for t in tasks.split(",") if t.strip()]
+    )
+    jobs = [(t, cond_list, seed, 500, include_zeroshot) for t in task_list]
     print(
         f"=== Rendering Phase 2 Rollouts (seed={seed}) ===\n"
-        f"Tasks      : {len(HELD_OUT_ALL)} held-out tasks\n"
+        f"Tasks      : {len(task_list)} task(s): {task_list}\n"
         f"Conditions : {cond_list} (include_zeroshot={include_zeroshot})\n",
         flush=True,
     )
