@@ -591,7 +591,7 @@ def train_baseline(
         tmp = dst.with_suffix(".pkl.tmp")
         with open(tmp, "wb") as f:
             pickle.dump(jax.device_get(p_obj), f)
-        os.replace(tmp, dst)
+        tmp.replace(dst)
 
     def policy_params_fn(
         current_step: int,
