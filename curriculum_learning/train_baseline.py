@@ -471,6 +471,7 @@ def train_baseline(
     restore_value_fn: bool = False,
     source_condition: Optional[str] = None,
     pretrain_seed: Optional[int] = None,
+    snapshot_steps: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """Train a baseline Brax PPO policy on a Method A task and evaluate it."""
     import jax
@@ -575,6 +576,21 @@ def train_baseline(
     best_params: Any = None
     best_score: Tuple[float, float] = (-1.0, -float("inf"))
     best_step: int = 0
+    pending_snapshots: List[int] = sorted(int(s) for s in (snapshot_steps or ()))
+
+    def _save_snapshot(step_val: int, p_obj: Any) -> None:
+        if logger is None:
+            return
+        name = (
+            f"ckpt_{step_val // 1_000_000}M.pkl"
+            if (step_val == 0 or step_val % 1_000_000 == 0)
+            else f"ckpt_{step_val}.pkl"
+        )
+        dst = logger.run_dir / name
+        tmp = dst.with_suffix(".pkl.tmp")
+        with open(tmp, "wb") as f:
+            pickle.dump(jax.device_get(p_obj), f)
+        os.replace(tmp, dst)
 
     def policy_params_fn(
         current_step: int,
@@ -618,6 +634,10 @@ def train_baseline(
             best_score = score
             best_step = int(current_step)
             best_params = jax.device_get(params)
+
+        while pending_snapshots and int(current_step) >= pending_snapshots[0]:
+            snap = pending_snapshots.pop(0)
+            _save_snapshot(snap, params)
 
         print(
             f"[{elapsed:6.1f}s] {task_name} s{seed} step={int(current_step):>9,d} | "
@@ -756,6 +776,10 @@ def train_baseline(
     }
 
     if logger is not None:
+        # Fill any remaining snapshots (e.g., if early-stopped before 20M/40M).
+        if params is not None:
+            while pending_snapshots:
+                _save_snapshot(pending_snapshots.pop(0), params)
         logger.save_params(params)
         if best_params is not None:
             logger.save_best_params(best_params)
@@ -848,6 +872,7 @@ def main() -> None:
     parser.add_argument("--restore_value_fn", action="store_true")
     parser.add_argument("--source_condition", type=str, default=None)
     parser.add_argument("--pretrain_seed", type=int, default=None)
+    parser.add_argument("--snapshot_steps", type=int, nargs="*", default=None)
     args = parser.parse_args()
 
     output_dir = args.output_dir
@@ -886,6 +911,7 @@ def main() -> None:
         restore_value_fn=args.restore_value_fn,
         source_condition=args.source_condition,
         pretrain_seed=args.pretrain_seed,
+        snapshot_steps=args.snapshot_steps,
     )
     print("\n=== Post-Training Evaluation ===")
     print(json.dumps(out["result"]["eval_summary"], indent=2))
