@@ -21,7 +21,7 @@ Investigating whether **pretraining task difficulty improves models' generalizab
   - `sync_notebooks.py` — Bundler for the standalone Colab fallback notebook (`notebooks/03_phase1_50task_sweep.ipynb`).
 - `docs/` — Living research & engineering documentation:
   - `METHODOLOGY.md` — Frozen experimental protocol, equations, and metrics.
-  - `ENGINEERING_LOG.md` — Living engineering & troubleshooting log of all issues faced and how they were solved (Issues 1–17).
+  - `PILOT_DIAGNOSTICS.md` — Complete engineering & scientific issue log (Issues 1–14).
   - `PROJECT_STATUS_AND_PLAN.md` — Current status, cloud storage map, Phase 1 results, and Phase 2 plan.
 - `tests/` — Unit, pipeline, collider, and 50-task physics verification tests.
 

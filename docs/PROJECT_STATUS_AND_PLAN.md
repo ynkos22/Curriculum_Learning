@@ -1,7 +1,7 @@
 # Project Status, Architecture Inventory & Forward Plan (`Curriculum_Learning`)
 
 > **Purpose:** Single-file resumption & handoff guide so any new session can pick up immediately with zero lost context.
-> **Last Updated:** 2026-11-28 (Phase 1 150/150 complete [50 tasks × 3 seeds]; Phase 2 splits locked in `curriculum_learning/phase2_splits.py` & `docs/PHASE2_DESIGN.md`)
+> **Last Updated:** 2026-11-29 (Phase 1 150/150 complete; Phase 2 pretraining 15/15 & transfer 210/210 complete across 3 seeds; all data + reports local)
 
 ---
 
@@ -22,9 +22,11 @@
    - **3-Seed Success Spread (`S_final_mean`):** 8/50 Mastered (`>=90%`), 10/50 Solvable (`50–89%`), 8/50 Partial (`10–49%`), 8/50 Trace (`>0–9%`), 16/50 Unsolved (`0%`) — **18/50 mean >= 50%** and **26/50 best-seed >= 50%**.
    - **3-Seed Difficulty Spread (`D_auc_mean`):** 7 Easy (`<0.35`), 6 Medium (`0.35–0.65`), 12 Hard (`0.65–0.95`), 25 Ultra-Hard (`>=0.95`, graded by `final_kp_dist` `4.4–19.9 cm`).
    - **Pass 2 vindication:** `ThreadRingOnPeg` reached 66%, `LiftGateAndPushCube` ($M=2$) reached 58%, `RollCylinderToZone` reached 97%, `PushCubeWide` reached 69%, and `PushCubeShort` reached 81% on `seed=2`.
-5. **Phase 2 Splits Locked & Active Next Step:**
-   - **Locked systematic splits:** `curriculum_learning/phase2_splits.py` + `docs/PHASE2_DESIGN.md` (zero cherry-picking, uniform-stride holdout across 4 empirical bands → matched $K=6$ pools for `easy`, `medium`, `hard`, `ultra_hard`, `uniform`, `curriculum` + 14 strictly unseen Held-Out tasks covering all 7 skill families).
-   - **Next:** Pretrain the Phase 2 multi-task models on Modal (`scripts/modal_pretrain.py`, ~$5–$7 total for 3 seeds × 120M steps), then design and run Held-Out transfer evaluations later.
+5. **Phase 2 Pretraining & Transfer Evaluation — 100% Complete Locally (3 Seeds):**
+   - **Pretraining (`runs/phase2_pretrain/`):** **15 / 15** complete (`easy`, `medium`, `hard`, `uniform`, `curriculum` × 3 seeds, 120M steps each).
+   - **Transfer Eval (`runs/phase2_transfer/`):** **210 / 210** complete (5 conditions × 3 seeds × 14 unseen Held-Out tasks × 40M steps, yielding exact `0 / 5M / 10M / 20M / 40M` horizons) + 140 `seed=0` rollout videos + `zero_shot_results.csv` (700 rows) + 18 Hero multi-horizon runs (`runs/phase2_hero_snapshots/`, 90 videos).
+   - **3-Seed Headline Results (`runs/phase2_report_3seed/`):** `Hard-Only` **59.1%** (`ΔD_auc = +0.271`, `p = 0.009**` vs. Scratch, `p < 0.001***` vs. Easy) > `Medium-Only` **51.7%** (`+0.196`, `p = 0.023*`) >> `Uniform` **41.0%** (`+0.051`) > `Scratch` **35.6%** ≈ `Easy-Only` **34.4%** (`+0.008`) ≈ `Curriculum` **31.9%** (`-0.002`). Excluding `ThreadRingOnPeg` (Issue 19 `mujoco_warp` thin-wall tunneling audit): `Hard-Only` **57.1%** (`+0.267`) vs. `Easy-Only` **34.4%** (`+0.010`) — unchanged.
+   - **Next:** Deep-dive data analysis, optional `ultra_hard` inverted-U check / policy-$\sigma$ mechanism diagnostic, and presentation/paper drafting.
 
 ---
 
