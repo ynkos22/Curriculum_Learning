@@ -14,7 +14,8 @@ Systematic Split Rule (zero hand-picking):
      - Band 1: hold out indices [2, 5, 8] (3 tasks) -> 6 Easy-Only pretrain tasks
      - Band 2: hold out indices [2, 5, 8] (3 tasks) -> 6 Medium-Only pretrain tasks
      - Band 3: hold out indices [3, 7]    (2 tasks) -> 6 Hard-Only pretrain tasks
-     - Band 4: stride-4 [0, 4, 8, 12, 16, 20] -> 6 Ultra-Hard-Only pretrain tasks;
+     - Band 4: stride-4 [0, 4, 8, 12, 16, 20] -> 6 Ultra-Hard-Only pretrain tasks
+               (pool defined but not run in Phase 2; optional follow-up);
                offset stride-4 [2, 6, 10, 14, 18, 22] -> 6 Held-Out Ultra-Hard tasks;
                remaining 12 tasks kept as untouched reserve.
   3. Uniform Mix & Curriculum (K = 6):
@@ -54,6 +55,7 @@ PRETRAIN_POOLS: Dict[str, Tuple[str, ...]] = {
         "LiftGateAndPushCube",
         "PushCubeWide",
     ),
+    # Defined but not run in Phase 2 (optional follow-up); kept so scripts/tests can still select it.
     "ultra_hard": (
         "InsertBlockLooseSlot",
         "PushCubeThroughMaze",

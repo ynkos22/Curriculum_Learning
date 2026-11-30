@@ -1,50 +1,59 @@
 # Curriculum Learning for Robotic Manipulation
 
-Does pretraining on harder tasks lead to better generalization than pretraining on easier ones?
+**Question:** Does pretraining on harder tasks transfer better than pretraining on easier ones?
 
-This repo tests that question on a 7-DoF Franka Emika Panda arm in MuJoCo MJX (`mujoco_playground`) with Brax PPO across 50 manipulation tasks spanning 7 skill families. All tasks share the same 155-D observation space, 8-D delta-position action space, and a single keypoint-based reward function (no per-task reward shaping).
+**Answer:** Yes. Pretraining on hard tasks gave the best transfer to unseen tasks. Easy-only and curriculum pretraining did no better than training from scratch.
 
-## Experiment Overview
+Slides: [docs/Pretraining Task Difficulty & Generalization in Robotic Manipulation.pdf](docs/Pretraining%20Task%20Difficulty%20%26%20Generalization%20in%20Robotic%20Manipulation.pdf)
 
-**Phase 1 — Difficulty Calibration (50 tasks, 3 seeds each)**
-Rather than guessing task difficulty, we train single-task PPO from scratch on all 50 tasks under identical hyperparameters (`episode_length=500`, `40M` steps, `2048` parallel envs) and rank them empirically by area under the learning curve (`D_auc`), sample efficiency (`T_50`, `T_80`), and final success rate (`S_final`).
+## Setup
 
-**Phase 2 — Multi-Task Pretraining & Transfer (5 conditions, 3 seeds each)**
-Using the Phase 1 rankings, we hold out 14 unseen tasks (8 learnable, 6 ultra-hard, covering all 7 skill families) and construct matched 6-task pretraining pools (`easy`, `medium`, `hard`, `uniform`, `curriculum`). Each model is pretrained for `120M` total environment steps, then evaluated on the 14 held-out tasks at `0`, `5M`, `10M`, `20M`, and `40M` fine-tuning steps against the Phase 1 from-scratch baseline.
+- Robot: 7-DoF Franka Panda in MuJoCo MJX (`mujoco_playground`)
+- Algorithm: Brax PPO
+- Tasks: 50 manipulation tasks in 7 skill families (listed in [TASKS.md](TASKS.md))
+- All tasks share one 155-D observation space, one 8-D action space, and one keypoint reward. No per-task reward shaping.
 
-### Summary of 3-Seed Transfer Results (14 Held-Out Tasks)
+## Method
 
-| Pretraining Condition | 0-shot | 5M | 10M | 20M | 40M | $\Delta D_{\text{AUC}}$ @40M | $p$ vs. Scratch |
+**Phase 1: Measure difficulty.** Train PPO from scratch on each of the 50 tasks (3 seeds, 40M steps, 500-step episodes, 2048 envs, same hyperparameters for all). Rank tasks by area under the learning curve (`D_auc`), steps to 50%/80% success, and final success.
+
+**Phase 2: Pretrain and transfer.** Hold out 14 tasks (8 learnable, 6 ultra-hard, all 7 families covered). Build five 6-task pretraining pools: `easy`, `medium`, `hard`, `uniform`, `curriculum`. Pretrain each for 120M steps (3 seeds), then fine-tune on the held-out tasks and measure success at 0, 5M, 10M, 20M, and 40M steps. Compare against the Phase 1 from-scratch runs.
+
+## Results
+
+Mean success on the 14 held-out tasks, 3 seeds:
+
+| Pretraining | 0-shot | 5M | 10M | 20M | 40M | ΔD_AUC @40M | p vs. scratch |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Hard-Only | 26.3% | 33.4% | 43.4% | 51.0% | 59.1% | +0.271 | 0.009 |
-| Medium-Only | 15.4% | 24.0% | 33.3% | 45.5% | 51.7% | +0.196 | 0.023 |
-| Uniform Mix | 2.8% | 11.1% | 21.4% | 28.0% | 41.0% | +0.051 | 0.203 |
-| From Scratch | 0.0% | 3.6% | 11.6% | 25.2% | 35.6% | 0.000 | — |
-| Easy-Only | 1.0% | 5.4% | 12.6% | 26.0% | 34.4% | +0.008 | 0.779 |
+| Hard | 26.3% | 33.4% | 43.4% | 51.0% | 59.1% | +0.271 | 0.009 |
+| Medium | 15.4% | 24.0% | 33.3% | 45.5% | 51.7% | +0.196 | 0.023 |
+| Uniform | 2.8% | 11.1% | 21.4% | 28.0% | 41.0% | +0.051 | 0.203 |
+| Scratch | 0.0% | 3.6% | 11.6% | 25.2% | 35.6% | 0.000 | — |
+| Easy | 1.0% | 5.4% | 12.6% | 26.0% | 34.4% | +0.008 | 0.779 |
 | Curriculum | 2.9% | 7.0% | 16.6% | 24.8% | 31.9% | -0.002 | 0.933 |
 
-## Repo Structure
+## Install
+
+```bash
+pip install -r requirements.txt
+```
+
+## Layout
 
 ```text
 curriculum_learning/
-  rewards.py            # Shared multi-entity keypoint reward and 155-D obs builder
-  env_base.py           # MuJoCo scene utilities
-  mjx_collision_ext.py  # (CYLINDER, BOX) collider for CPU JAX tests
-  train_baseline.py     # Single-task PPO trainer (from scratch or fine-tuning)
-  train_multitask.py    # Simultaneous multi-task PPO trainer (and staged curriculum)
-  eval_transfer.py      # Zero-shot and fine-tuning evaluation runner
-  phase2_splits.py      # Deterministic task splits derived from Phase 1 rankings
-  logging_utils.py      # Metrics, checkpointing, and summary table builders
-  tasks/                # 50 Panda tasks across 7 skill families
+  rewards.py            # Shared keypoint reward and 155-D observation
+  env_base.py           # MuJoCo scene helpers
+  mjx_collision_ext.py  # Cylinder-box collider for CPU JAX tests
+  train_baseline.py     # Single-task PPO (scratch or fine-tune)
+  train_multitask.py    # Multi-task PPO, including staged curriculum
+  eval_transfer.py      # Zero-shot and fine-tuning evaluation
+  phase2_splits.py      # Task splits built from Phase 1 rankings
+  logging_utils.py      # Metrics, checkpoints, summary tables
+  tasks/                # The 50 tasks
 
-scripts/                # Sweep, analysis, plotting, and notebook generation scripts
-docs/                   # Methodology, Phase 2 design, and engineering log
-tests/                  # Unit and smoke tests (CPU JAX backend)
-TASKS.md                # Full list of all 50 tasks
-```
-
-## Running Tests
-
-```bash
-pytest tests/test_method_a.py tests/test_phase1_pipeline.py tests/test_phase2_splits.py tests/test_transfer_pipeline.py tests/test_analyze_phase2_transfer.py -v
+scripts/                # Sweep launchers (local and Modal), analysis, plots
+runs/                   # Results and report figures
+docs/                   # Presentation (PDF)
+TASKS.md                # Task list
 ```

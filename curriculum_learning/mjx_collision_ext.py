@@ -18,7 +18,7 @@ Validation against an analytic support-function ground truth (random shallow
 penetrations, 0.5-6 mm): median depth error 0.14 mm, p99 0.81 mm, no missed
 contacts (CPU MuJoCo's own libccd path: median 0.09 mm, p99 2.6 mm). Resting /
 balancing / pinching scenes match CPU MuJoCo trajectories to within a few mm
-over 2 s. See ``tests/test_mjx_collision_ext.py``.
+over 2 s.
 
 Cylinders against planes, spheres, capsules and cylinders keep MJX's native
 colliders; only the missing pair is added. Call :func:`register` once before
