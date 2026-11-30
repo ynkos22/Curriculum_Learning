@@ -1,40 +1,50 @@
-# Curriculum_Learning
+# Curriculum Learning for Robotic Manipulation
 
-Investigating whether **pretraining task difficulty improves models' generalizable skills** on a **Franka Emika Panda** arm in **MuJoCo MJX / `mujoco_playground`** using GPU-parallel Brax PPO (Modal L4 GPUs & Google Colab).
+Does pretraining on harder tasks lead to better generalization than pretraining on easier ones?
 
-## Core Design Principles
-1. **Strictly Controlled Reward Function (Method A):** All 50 tasks share the exact same frozen banked, cliff-free multi-entity keypoint reward (`curriculum_learning/rewards.py`, `METHOD_A_CONFIG`) with uniform binary success ($\max_i d_{\text{kp}} < 3\text{ cm}$ sustained over the final 5 steps) and zero per-task reward hacks.
-2. **Unified 155-D Observation Space:** Every task outputs the same fixed-size observation vector (`build_unified_obs`: 35-D Panda proprioception + 3 masked 40-D entity keypoint slots), so one policy network can train and transfer across any subset of tasks.
-3. **Empirical Difficulty Calibration (Phase 1):** Rather than assuming difficulty, all 50 tasks are calibrated under a frozen PPO budget (`H=500`, `B=40M`, `NUM_ENVS=2048` on L4/A100, 3 seeds) to rank tasks by $D_{\text{AUC}}$, $T_{50}$, $T_{80}$, and $S_{\text{final}}$.
+This repo tests that question on a 7-DoF Franka Emika Panda arm in MuJoCo MJX (`mujoco_playground`) with Brax PPO across 50 manipulation tasks spanning 7 skill families. All tasks share the same 155-D observation space, 8-D delta-position action space, and a single keypoint-based reward function (no per-task reward shaping).
 
-## Repository Layout
-- `TASKS.md` — Specification of all 50 Franka Panda tasks across 7 skill families.
-- `curriculum_learning/` — Core package:
-  - `rewards.py` — Frozen Method A reward (`METHOD_A_CONFIG`) & 155-D observation builder.
-  - `env_base.py`, `mjx_collision_ext.py` — MuJoCo introspection & custom JAX `(CYLINDER, BOX)` collider.
-  - `tasks/` — `custom_panda_base.py`, 5 pilot task modules, and 7 skill-family modules (`TASK_REGISTRY`: 50 tasks).
-  - `train_baseline.py`, `logging_utils.py` — Brax PPO trainer, early stopping, video/keyframe rendering, and calibration table aggregation.
-- `scripts/` — Execution & reporting CLIs:
-  - `modal_calibration_sweep.py` — Primary parallel Modal L4 sweep runner (isolated subprocess per job, persistent Modal Volume `curriculum-learning-phase1`).
-  - `run_calibration_sweep.py` — Local / single-GPU sharded sweep runner.
-  - `generate_report_assets.py` — Publication figures (`fig1`–`fig4`), Markdown/LaTeX tables, and summary report.
-  - `sync_notebooks.py` — Bundler for the standalone Colab fallback notebook (`notebooks/03_phase1_50task_sweep.ipynb`).
-- `docs/` — Living research & engineering documentation:
-  - `METHODOLOGY.md` — Frozen experimental protocol, equations, and metrics.
-  - `PILOT_DIAGNOSTICS.md` — Complete engineering & scientific issue log (Issues 1–14).
-  - `PROJECT_STATUS_AND_PLAN.md` — Current status, cloud storage map, Phase 1 results, and Phase 2 plan.
-- `tests/` — Unit, pipeline, collider, and 50-task physics verification tests.
+## Experiment Overview
 
-## Running Sweeps on Modal
-```bash
-# Run selected shards/seeds in parallel across Modal L4 GPUs:
-modal run --detach scripts/modal_calibration_sweep.py --shards 0,1,2,3 --seeds 1,2
+**Phase 1 — Difficulty Calibration (50 tasks, 3 seeds each)**
+Rather than guessing task difficulty, we train single-task PPO from scratch on all 50 tasks under identical hyperparameters (`episode_length=500`, `40M` steps, `2048` parallel envs) and rank them empirically by area under the learning curve (`D_auc`), sample efficiency (`T_50`, `T_80`), and final success rate (`S_final`).
 
-# Download persisted runs locally into runs/phase1_calibration_final/:
-modal volume get --force curriculum-learning-phase1 phase1_calibration_final runs/
+**Phase 2 — Multi-Task Pretraining & Transfer (5 conditions, 3 seeds each)**
+Using the Phase 1 rankings, we hold out 14 unseen tasks (8 learnable, 6 ultra-hard, covering all 7 skill families) and construct matched 6-task pretraining pools (`easy`, `medium`, `hard`, `uniform`, `curriculum`). Each model is pretrained for `120M` total environment steps, then evaluated on the 14 held-out tasks at `0`, `5M`, `10M`, `20M`, and `40M` fine-tuning steps against the Phase 1 from-scratch baseline.
+
+### Summary of 3-Seed Transfer Results (14 Held-Out Tasks)
+
+| Pretraining Condition | 0-shot | 5M | 10M | 20M | 40M | $\Delta D_{\text{AUC}}$ @40M | $p$ vs. Scratch |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Hard-Only | 26.3% | 33.4% | 43.4% | 51.0% | 59.1% | +0.271 | 0.009 |
+| Medium-Only | 15.4% | 24.0% | 33.3% | 45.5% | 51.7% | +0.196 | 0.023 |
+| Uniform Mix | 2.8% | 11.1% | 21.4% | 28.0% | 41.0% | +0.051 | 0.203 |
+| From Scratch | 0.0% | 3.6% | 11.6% | 25.2% | 35.6% | 0.000 | — |
+| Easy-Only | 1.0% | 5.4% | 12.6% | 26.0% | 34.4% | +0.008 | 0.779 |
+| Curriculum | 2.9% | 7.0% | 16.6% | 24.8% | 31.9% | -0.002 | 0.933 |
+
+## Repo Structure
+
+```text
+curriculum_learning/
+  rewards.py            # Shared multi-entity keypoint reward and 155-D obs builder
+  env_base.py           # MuJoCo scene utilities
+  mjx_collision_ext.py  # (CYLINDER, BOX) collider for CPU JAX tests
+  train_baseline.py     # Single-task PPO trainer (from scratch or fine-tuning)
+  train_multitask.py    # Simultaneous multi-task PPO trainer (and staged curriculum)
+  eval_transfer.py      # Zero-shot and fine-tuning evaluation runner
+  phase2_splits.py      # Deterministic task splits derived from Phase 1 rankings
+  logging_utils.py      # Metrics, checkpointing, and summary table builders
+  tasks/                # 50 Panda tasks across 7 skill families
+
+scripts/                # Sweep, analysis, plotting, and notebook generation scripts
+docs/                   # Methodology, Phase 2 design, and engineering log
+tests/                  # Unit and smoke tests (CPU JAX backend)
+TASKS.md                # Full list of all 50 tasks
 ```
 
-## Local Verification
+## Running Tests
+
 ```bash
-pytest tests/test_method_a.py tests/test_phase1_pipeline.py tests/test_mjx_collision_ext.py -v
+pytest tests/test_method_a.py tests/test_phase1_pipeline.py tests/test_phase2_splits.py tests/test_transfer_pipeline.py tests/test_analyze_phase2_transfer.py -v
 ```
