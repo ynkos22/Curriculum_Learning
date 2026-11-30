@@ -1,0 +1,21 @@
+{
+  "task_name": "SlideSwitchLinear",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 28753920,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 28753920,
+  "n_evals": 28,
+  "total_elapsed_sec": 145.0932536125183,
+  "D_auc": 0.289536,
+  "T_50": 6389760,
+  "T_80": 25559040,
+  "S_final": 0.9947916666666666,
+  "S_max": 1.0,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.008892741985619068,
+  "final_eval_reward": 426.76519775390625
+}

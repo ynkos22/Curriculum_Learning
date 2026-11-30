@@ -1,0 +1,21 @@
+{
+  "task_name": "TurnRotaryDial",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 37273600,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 37273600,
+  "n_evals": 36,
+  "total_elapsed_sec": 393.62387204170227,
+  "D_auc": 0.467584,
+  "T_50": 23429120,
+  "T_80": 28753920,
+  "S_final": 0.9791666666666666,
+  "S_max": 1.0,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.006118808872997761,
+  "final_eval_reward": 401.36077880859375
+}

@@ -1,0 +1,21 @@
+{
+  "task_name": "PickPlaceCube",
+  "skill_family": "prehensile_pick_place",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 37273600,
+  "best_success_rate": 0.796875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 252.9875943660736,
+  "D_auc": 0.7897977536057692,
+  "T_50": 29818880,
+  "T_80": null,
+  "S_final": 0.71875,
+  "S_max": 0.796875,
+  "final_any_step_success": 0.828125,
+  "final_kp_dist_m": 0.02289341390132904,
+  "final_eval_reward": 400.9215087890625
+}

@@ -1,0 +1,36 @@
+{
+  "condition": "easy",
+  "tasks": [
+    "PressButton",
+    "ToggleLever",
+    "CloseDrawer",
+    "OpenHingedDoor",
+    "LiftHingedLid",
+    "SlideLatchAndOpenDoor"
+  ],
+  "seed": 0,
+  "status": "completed",
+  "budget_steps": 120000000,
+  "actual_steps": 120015360,
+  "total_envs": 2304,
+  "n_evals": 25,
+  "total_elapsed_sec": 1727.1538212299347,
+  "best_step": 80017920,
+  "best_mean_success_rate": 0.9583333333333334,
+  "final_mean_success_rate": 0.875,
+  "final_mean_eval_reward": 373.23414103190106,
+  "final_mean_kp_dist_m": 0.03131802622616912,
+  "final_per_task_success": {
+    "PressButton": 0.96875,
+    "ToggleLever": 1.0,
+    "CloseDrawer": 1.0,
+    "OpenHingedDoor": 0.8125,
+    "LiftHingedLid": 1.0,
+    "SlideLatchAndOpenDoor": 0.46875
+  },
+  "saved_snapshots": [
+    40000000,
+    80000000,
+    120000000
+  ]
+}

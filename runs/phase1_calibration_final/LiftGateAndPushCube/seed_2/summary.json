@@ -1,0 +1,21 @@
+{
+  "task_name": "LiftGateAndPushCube",
+  "skill_family": "multi_stage_interdependent",
+  "num_entities": 2,
+  "seed": 2,
+  "best_step": 38338560,
+  "best_success_rate": 0.75,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 286.98259115219116,
+  "D_auc": 0.7912365120192308,
+  "T_50": 36208640,
+  "T_80": null,
+  "S_final": 0.578125,
+  "S_max": 0.75,
+  "final_any_step_success": 0.734375,
+  "final_kp_dist_m": 0.04312411695718765,
+  "final_eval_reward": 427.1881408691406
+}

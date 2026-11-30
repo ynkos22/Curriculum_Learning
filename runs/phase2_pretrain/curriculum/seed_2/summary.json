@@ -1,0 +1,36 @@
+{
+  "condition": "curriculum",
+  "tasks": [
+    "ToggleLever",
+    "LiftHingedLid",
+    "KnockDownBlock",
+    "RotateHeavyBlockInPlace",
+    "PickPlaceCube6DoF",
+    "LiftGateAndPushCube"
+  ],
+  "seed": 2,
+  "status": "completed",
+  "budget_steps": 120000000,
+  "actual_steps": 120015360,
+  "total_envs": 2304,
+  "n_evals": 25,
+  "total_elapsed_sec": 1357.424481868744,
+  "best_step": 75018240,
+  "best_mean_success_rate": 0.515625,
+  "final_mean_success_rate": 0.18229166666666666,
+  "final_mean_eval_reward": 232.35004043579102,
+  "final_mean_kp_dist_m": 0.15726115306218466,
+  "final_per_task_success": {
+    "ToggleLever": 0.6875,
+    "LiftHingedLid": 0.3125,
+    "KnockDownBlock": 0.09375,
+    "RotateHeavyBlockInPlace": 0.0,
+    "PickPlaceCube6DoF": 0.0,
+    "LiftGateAndPushCube": 0.0
+  },
+  "saved_snapshots": [
+    40000000,
+    80000000,
+    120000000
+  ]
+}

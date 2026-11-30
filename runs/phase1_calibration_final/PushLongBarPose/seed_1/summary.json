@@ -1,0 +1,21 @@
+{
+  "task_name": "PushLongBarPose",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 41533440,
+  "best_success_rate": 0.4375,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 234.92275977134705,
+  "D_auc": 0.872404748798077,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.421875,
+  "S_max": 0.4375,
+  "final_any_step_success": 0.609375,
+  "final_kp_dist_m": 0.04986065626144409,
+  "final_eval_reward": 378.2412109375
+}

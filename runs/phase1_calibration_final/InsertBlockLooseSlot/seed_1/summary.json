@@ -1,0 +1,21 @@
+{
+  "task_name": "InsertBlockLooseSlot",
+  "skill_family": "precision_insertion",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 33013760,
+  "best_success_rate": 0.046875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 274.98330068588257,
+  "D_auc": 0.9929682512019231,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.010416666666666666,
+  "S_max": 0.046875,
+  "final_any_step_success": 0.015625,
+  "final_kp_dist_m": 0.08973715454339981,
+  "final_eval_reward": 306.75238037109375
+}

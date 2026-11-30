@@ -1,0 +1,21 @@
+{
+  "task_name": "ReorientLBlockOnTable",
+  "skill_family": "toppling_reorientation",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 41533440,
+  "best_success_rate": 0.171875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 261.79222655296326,
+  "D_auc": 0.996672,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.057291666666666664,
+  "S_max": 0.171875,
+  "final_any_step_success": 0.390625,
+  "final_kp_dist_m": 0.04590701311826706,
+  "final_eval_reward": 383.03564453125
+}

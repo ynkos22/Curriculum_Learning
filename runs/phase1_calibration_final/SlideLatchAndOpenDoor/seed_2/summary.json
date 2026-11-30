@@ -1,0 +1,21 @@
+{
+  "task_name": "SlideLatchAndOpenDoor",
+  "skill_family": "multi_stage_interdependent",
+  "num_entities": 2,
+  "seed": 2,
+  "best_step": 22364160,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 24494080,
+  "n_evals": 24,
+  "total_elapsed_sec": 168.9862823486328,
+  "D_auc": 0.46386499999999997,
+  "T_50": 18104320,
+  "T_80": 20234240,
+  "S_final": 0.9791666666666666,
+  "S_max": 1.0,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.010355976410210133,
+  "final_eval_reward": 445.3993835449219
+}

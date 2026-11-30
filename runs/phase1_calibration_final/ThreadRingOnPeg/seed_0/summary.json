@@ -1,0 +1,21 @@
+{
+  "task_name": "ThreadRingOnPeg",
+  "skill_family": "precision_insertion",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 40468480,
+  "best_success_rate": 0.1875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 966.0605463981628,
+  "D_auc": 0.9935539903846153,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.09895833333333333,
+  "S_max": 0.1875,
+  "final_any_step_success": 0.09375,
+  "final_kp_dist_m": 0.05256407707929611,
+  "final_eval_reward": 340.76617431640625
+}

@@ -6,8 +6,12 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 checkpoints/
-runs/
 wandb/
-*.mp4
-*.gif
 .DS_Store
+
+# Large run artifacts: weights are on the Hugging Face Hub; videos/keyframes are not published.
+runs/**/*.pkl
+runs/**/*.mp4
+runs/**/*.gif
+runs/**/*keyframes*.png
+runs/drive_summary.csv

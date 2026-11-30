@@ -1,0 +1,21 @@
+{
+  "task_name": "OpenDrawer",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 11714560,
+  "best_success_rate": 0.984375,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 13844480,
+  "n_evals": 14,
+  "total_elapsed_sec": 88.35181164741516,
+  "D_auc": 0.17474500000000004,
+  "T_50": 8519680,
+  "T_80": 9584640,
+  "S_final": 0.984375,
+  "S_max": 0.984375,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.006598637439310551,
+  "final_eval_reward": 427.7093505859375
+}

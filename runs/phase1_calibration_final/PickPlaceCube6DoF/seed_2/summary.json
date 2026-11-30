@@ -1,0 +1,21 @@
+{
+  "task_name": "PickPlaceCube6DoF",
+  "skill_family": "prehensile_pick_place",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 36208640,
+  "best_success_rate": 0.46875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 279.00454449653625,
+  "D_auc": 0.902747748798077,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.4114583333333333,
+  "S_max": 0.46875,
+  "final_any_step_success": 0.609375,
+  "final_kp_dist_m": 0.07004087418317795,
+  "final_eval_reward": 359.3836975097656
+}

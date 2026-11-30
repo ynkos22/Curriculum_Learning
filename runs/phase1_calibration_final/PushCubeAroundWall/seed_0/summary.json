@@ -1,0 +1,21 @@
+{
+  "task_name": "PushCubeAroundWall",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 41533440,
+  "best_success_rate": 0.046875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 254.03420186042786,
+  "D_auc": 0.9955045024038461,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.026041666666666668,
+  "S_max": 0.046875,
+  "final_any_step_success": 0.0625,
+  "final_kp_dist_m": 0.06563429534435272,
+  "final_eval_reward": 299.2166748046875
+}

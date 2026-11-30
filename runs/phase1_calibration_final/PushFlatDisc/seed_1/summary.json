@@ -1,0 +1,21 @@
+{
+  "task_name": "PushFlatDisc",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 41533440,
+  "best_success_rate": 0.84375,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 322.7317907810211,
+  "D_auc": 0.6240622319711538,
+  "T_50": 21299200,
+  "T_80": 40468480,
+  "S_final": 0.765625,
+  "S_max": 0.84375,
+  "final_any_step_success": 0.921875,
+  "final_kp_dist_m": 0.03052491694688797,
+  "final_eval_reward": 412.028076171875
+}

@@ -1,0 +1,36 @@
+{
+  "condition": "medium",
+  "tasks": [
+    "TurnRotaryDial",
+    "KnockDownBlock",
+    "RollCylinderToZone",
+    "PickPlaceCube",
+    "RotateHeavyBlockInPlace",
+    "PickPlaceLBlock"
+  ],
+  "seed": 1,
+  "status": "completed",
+  "budget_steps": 120000000,
+  "actual_steps": 120015360,
+  "total_envs": 2304,
+  "n_evals": 25,
+  "total_elapsed_sec": 1801.7917113304138,
+  "best_step": 120015360,
+  "best_mean_success_rate": 0.5572916666666666,
+  "final_mean_success_rate": 0.5572916666666666,
+  "final_mean_eval_reward": 338.02631123860675,
+  "final_mean_kp_dist_m": 0.08041879045777023,
+  "final_per_task_success": {
+    "TurnRotaryDial": 0.9375,
+    "KnockDownBlock": 1.0,
+    "RollCylinderToZone": 1.0,
+    "PickPlaceCube": 0.0,
+    "RotateHeavyBlockInPlace": 0.40625,
+    "PickPlaceLBlock": 0.0
+  },
+  "saved_snapshots": [
+    40000000,
+    80000000,
+    120000000
+  ]
+}

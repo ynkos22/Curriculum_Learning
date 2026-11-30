@@ -1,0 +1,36 @@
+{
+  "condition": "hard",
+  "tasks": [
+    "PushLongBarPose",
+    "PickPlaceCube6DoF",
+    "PickPlaceCylinder",
+    "PickPlaceSlipperyCube",
+    "LiftGateAndPushCube",
+    "PushCubeWide"
+  ],
+  "seed": 1,
+  "status": "completed",
+  "budget_steps": 120000000,
+  "actual_steps": 120015360,
+  "total_envs": 2304,
+  "n_evals": 25,
+  "total_elapsed_sec": 1729.3830862045288,
+  "best_step": 115015680,
+  "best_mean_success_rate": 0.4166666666666667,
+  "final_mean_success_rate": 0.3854166666666667,
+  "final_mean_eval_reward": 368.049799601237,
+  "final_mean_kp_dist_m": 0.10408819218476613,
+  "final_per_task_success": {
+    "PushLongBarPose": 0.40625,
+    "PickPlaceCube6DoF": 0.40625,
+    "PickPlaceCylinder": 0.59375,
+    "PickPlaceSlipperyCube": 0.53125,
+    "LiftGateAndPushCube": 0.03125,
+    "PushCubeWide": 0.34375
+  },
+  "saved_snapshots": [
+    40000000,
+    80000000,
+    120000000
+  ]
+}

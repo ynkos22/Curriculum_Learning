@@ -1,0 +1,21 @@
+{
+  "task_name": "CloseDrawer",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 20234240,
+  "best_success_rate": 0.96875,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 22364160,
+  "n_evals": 22,
+  "total_elapsed_sec": 419.89488339424133,
+  "D_auc": 0.360722,
+  "T_50": 10649600,
+  "T_80": 20234240,
+  "S_final": 0.9635416666666666,
+  "S_max": 0.96875,
+  "final_any_step_success": 0.96875,
+  "final_kp_dist_m": 0.011937988921999931,
+  "final_eval_reward": 390.18572998046875
+}

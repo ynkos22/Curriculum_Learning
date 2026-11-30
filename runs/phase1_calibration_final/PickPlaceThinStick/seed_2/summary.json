@@ -1,0 +1,21 @@
+{
+  "task_name": "PickPlaceThinStick",
+  "skill_family": "prehensile_pick_place",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 40468480,
+  "best_success_rate": 0.71875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 245.43596410751343,
+  "D_auc": 0.8400319903846154,
+  "T_50": 33013760,
+  "T_80": null,
+  "S_final": 0.671875,
+  "S_max": 0.71875,
+  "final_any_step_success": 0.875,
+  "final_kp_dist_m": 0.024168720468878746,
+  "final_eval_reward": 408.04754638671875
+}

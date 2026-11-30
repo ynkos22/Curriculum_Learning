@@ -1,0 +1,21 @@
+{
+  "task_name": "ClearBlockerAndPushCube",
+  "skill_family": "multi_stage_interdependent",
+  "num_entities": 2,
+  "seed": 2,
+  "best_step": 41533440,
+  "best_success_rate": 0.03125,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 300.93915152549744,
+  "D_auc": 0.997479,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.020833333333333332,
+  "S_max": 0.03125,
+  "final_any_step_success": 0.03125,
+  "final_kp_dist_m": 0.11789695918560028,
+  "final_eval_reward": 298.5750732421875
+}

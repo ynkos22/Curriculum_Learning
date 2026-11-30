@@ -1,0 +1,21 @@
+{
+  "task_name": "BalanceBarOnFulcrum",
+  "skill_family": "precision_insertion",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 40468480,
+  "best_success_rate": 0.046875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 365.91294836997986,
+  "D_auc": 0.9989722463942308,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.03125,
+  "S_max": 0.046875,
+  "final_any_step_success": 0.15625,
+  "final_kp_dist_m": 0.05656089633703232,
+  "final_eval_reward": 343.36480712890625
+}

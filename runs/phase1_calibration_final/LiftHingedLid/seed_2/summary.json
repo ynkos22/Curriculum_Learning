@@ -1,0 +1,21 @@
+{
+  "task_name": "LiftHingedLid",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 19169280,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 34078720,
+  "n_evals": 33,
+  "total_elapsed_sec": 189.16439199447632,
+  "D_auc": 0.23839299999999997,
+  "T_50": 9584640,
+  "T_80": 13844480,
+  "S_final": 0.9739583333333334,
+  "S_max": 1.0,
+  "final_any_step_success": 0.984375,
+  "final_kp_dist_m": 0.004866247996687889,
+  "final_eval_reward": 366.8150634765625
+}

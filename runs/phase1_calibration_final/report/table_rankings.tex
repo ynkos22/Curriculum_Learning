@@ -1,0 +1,61 @@
+\begin{table}[t]
+\centering
+\caption{Phase 1 Empirical Task Difficulty Calibration (Franka Emika Panda, Method A).}
+\label{tab:phase1_rankings}
+\begin{tabular}{rlcccccc}
+\toprule
+Rank & Task & $M$ & $D_{\mathrm{AUC}}$ & $T_{80}$ & $S_{\mathrm{final}}$ (\%) & Err (cm) & Solvable \\
+\midrule
+1 & \texttt{PressButton} & 1 & $0.096 \pm 0.037$ & 3.19M & 99.8 & 0.51 & Yes \\
+2 & \texttt{ToggleLever} & 1 & $0.114 \pm 0.031$ & 4.26M & 99.7 & 1.52 & Yes \\
+3 & \texttt{OpenDrawer} & 1 & $0.164 \pm 0.031$ & 9.58M & 99.0 & 0.75 & Yes \\
+4 & \texttt{CloseDrawer} & 1 & $0.188 \pm 0.123$ & 11.71M & 98.6 & 0.64 & Yes \\
+5 & \texttt{OpenHingedDoor} & 1 & $0.223 \pm 0.028$ & 9.58M & 97.9 & 0.98 & Yes \\
+6 & \texttt{SlideSwitchLinear} & 1 & $0.232 \pm 0.129$ & 10.65M & 97.4 & 0.68 & Yes \\
+7 & \texttt{LiftHingedLid} & 1 & $0.279 \pm 0.083$ & 13.84M & 97.9 & 0.61 & Yes \\
+8 & \texttt{SlideLatchAndOpenDoor} & 2 & $0.377 \pm 0.127$ & 20.23M & 97.9 & 1.46 & Yes \\
+9 & \texttt{RollSphereIntoPocket} & 1 & $0.417 \pm 0.059$ & 19.17M & 88.5 & 1.64 & Yes \\
+10 & \texttt{TurnRotaryDial} & 1 & $0.446 \pm 0.113$ & 19.17M & 77.4 & 2.84 & Yes \\
+11 & \texttt{KnockDownBlock} & 1 & $0.527 \pm 0.342$ & 13.84M & 63.5 & 4.71 & Yes \\
+12 & \texttt{PushFlatDisc} & 1 & $0.557 \pm 0.112$ & 31.95M & 83.3 & 2.28 & Yes \\
+13 & \texttt{RollCylinderToZone} & 1 & $0.644 \pm 0.171$ & 20.23M & 67.0 & 2.70 & Yes \\
+14 & \texttt{PickPlaceCube} & 1 & $0.761 \pm 0.023$ & 40.47M & 72.4 & 2.29 & Yes \\
+15 & \texttt{FlipSlab180} & 1 & $0.777 \pm 0.315$ & 14.91M & 26.2 & 3.68 & No \\
+16 & \texttt{RotateHeavyBlockInPlace} & 1 & $0.779 \pm 0.059$ & -- & 30.2 & 4.21 & No \\
+17 & \texttt{PickPlaceLBlock} & 1 & $0.792 \pm 0.076$ & -- & 55.2 & 3.58 & No \\
+18 & \texttt{PickPlaceThinStick} & 1 & $0.833 \pm 0.103$ & -- & 62.3 & 3.32 & Yes \\
+19 & \texttt{PushLongBarPose} & 1 & $0.848 \pm 0.042$ & 40.47M & 50.3 & 3.94 & No \\
+20 & \texttt{PickPlaceCube6DoF} & 1 & $0.859 \pm 0.136$ & -- & 35.1 & 10.50 & No \\
+21 & \texttt{PickPlaceCylinder} & 1 & $0.867 \pm 0.043$ & 38.34M & 84.0 & 10.83 & Yes \\
+22 & \texttt{ThreadRingOnPeg} & 1 & $0.869 \pm 0.097$ & -- & 41.7 & 4.25 & No \\
+23 & \texttt{PickPlaceSlipperyCube} & 1 & $0.894 \pm 0.072$ & -- & 42.2 & 5.41 & No \\
+24 & \texttt{LiftGateAndPushCube} & 2 & $0.915 \pm 0.090$ & -- & 21.7 & 9.86 & No \\
+25 & \texttt{PushCubeWide} & 1 & $0.922 \pm 0.057$ & -- & 38.5 & 3.74 & No \\
+26 & \texttt{PushCubeShort} & 1 & $0.983 \pm 0.023$ & -- & 31.4 & 5.21 & No \\
+27 & \texttt{InsertBlockLooseSlot} & 1 & $0.992 \pm 0.006$ & -- & 0.5 & 15.46 & No \\
+28 & \texttt{BalanceBarOnFulcrum} & 1 & $0.997 \pm 0.003$ & -- & 1.0 & 5.05 & No \\
+29 & \texttt{ReorientLBlockOnTable} & 1 & $0.997 \pm 0.002$ & -- & 3.6 & 4.41 & No \\
+30 & \texttt{PushCubeAroundWall} & 1 & $0.998 \pm 0.002$ & -- & 0.9 & 12.83 & No \\
+31 & \texttt{PushCubeThroughMaze} & 1 & $0.999 \pm 0.001$ & -- & 0.5 & 10.80 & No \\
+32 & \texttt{ClearBlockerAndPushCube} & 2 & $0.999 \pm 0.001$ & -- & 0.7 & 17.56 & No \\
+33 & \texttt{SortTwoCubes} & 2 & $1.000 \pm 0.000$ & -- & 0.3 & 12.73 & No \\
+34 & \texttt{RemoveLidAndExtractCube} & 2 & $1.000 \pm 0.000$ & -- & 0.0 & 17.15 & No \\
+35 & \texttt{BuildArchBridge} & 3 & $1.000 \pm 0.000$ & -- & 0.0 & 12.22 & No \\
+36 & \texttt{DropCubeInBin} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 12.46 & No \\
+37 & \texttt{ExtractCubeFromTightBin} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 19.87 & No \\
+38 & \texttt{InsertBlockTightSlot} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 13.47 & No \\
+39 & \texttt{InsertPegHorizontal} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 7.58 & No \\
+40 & \texttt{LiftCubeStraight} & 1 & $1.000 \pm 0.000$ & -- & 0.2 & 18.01 & No \\
+41 & \texttt{OpenDrawerAndPlaceCube} & 2 & $1.000 \pm 0.000$ & -- & 0.0 & 19.77 & No \\
+42 & \texttt{OpenDrawerAndRetrieveCube} & 2 & $1.000 \pm 0.000$ & -- & 0.0 & 18.88 & No \\
+43 & \texttt{PickOverBarrier} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 18.46 & No \\
+44 & \texttt{PickUnderOverhang} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 15.38 & No \\
+45 & \texttt{PlaceCubeOnPedestal} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 13.94 & No \\
+46 & \texttt{StackThreeCubes} & 3 & $1.000 \pm 0.000$ & -- & 0.0 & 19.35 & No \\
+47 & \texttt{StackTwoCubes} & 2 & $1.000 \pm 0.000$ & -- & 0.0 & 11.94 & No \\
+48 & \texttt{SwapTwoCubes} & 2 & $1.000 \pm 0.000$ & -- & 0.0 & 16.97 & No \\
+49 & \texttt{SweepThreePucks} & 3 & $1.000 \pm 0.000$ & -- & 0.0 & 12.67 & No \\
+50 & \texttt{TipBlockUpright} & 1 & $1.000 \pm 0.000$ & -- & 0.0 & 6.48 & No \\
+\bottomrule
+\end{tabular}
+\end{table}

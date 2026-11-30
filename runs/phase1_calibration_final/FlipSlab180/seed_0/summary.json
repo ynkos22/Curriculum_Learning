@@ -1,0 +1,21 @@
+{
+  "task_name": "FlipSlab180",
+  "skill_family": "toppling_reorientation",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 33013760,
+  "best_success_rate": 0.984375,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 761.7299425601959,
+  "D_auc": 0.3312232319711538,
+  "T_50": 10649600,
+  "T_80": 14909440,
+  "S_final": 0.7864583333333334,
+  "S_max": 0.984375,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.009804824367165565,
+  "final_eval_reward": 459.1775817871094
+}

@@ -1,0 +1,21 @@
+{
+  "task_name": "RollCylinderToZone",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 0,
+  "best_step": 36208640,
+  "best_success_rate": 0.828125,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 309.8053023815155,
+  "D_auc": 0.7635307247596154,
+  "T_50": 29818880,
+  "T_80": null,
+  "S_final": 0.4947916666666667,
+  "S_max": 0.828125,
+  "final_any_step_success": 0.9375,
+  "final_kp_dist_m": 0.04590344801545143,
+  "final_eval_reward": 370.37530517578125
+}

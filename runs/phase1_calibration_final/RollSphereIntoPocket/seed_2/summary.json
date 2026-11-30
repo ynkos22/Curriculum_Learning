@@ -1,0 +1,21 @@
+{
+  "task_name": "RollSphereIntoPocket",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 30883840,
+  "best_success_rate": 1.0,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 208.468243598938,
+  "D_auc": 0.47821946875,
+  "T_50": 15974400,
+  "T_80": 23429120,
+  "S_final": 0.671875,
+  "S_max": 1.0,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.02151721715927124,
+  "final_eval_reward": 441.04779052734375
+}

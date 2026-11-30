@@ -1,0 +1,21 @@
+{
+  "task_name": "PickPlaceLBlock",
+  "skill_family": "prehensile_pick_place",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 40468480,
+  "best_success_rate": 0.71875,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 279.38250732421875,
+  "D_auc": 0.7990224831730769,
+  "T_50": 35143680,
+  "T_80": null,
+  "S_final": 0.5520833333333334,
+  "S_max": 0.71875,
+  "final_any_step_success": 0.671875,
+  "final_kp_dist_m": 0.03995667025446892,
+  "final_eval_reward": 371.303955078125
+}

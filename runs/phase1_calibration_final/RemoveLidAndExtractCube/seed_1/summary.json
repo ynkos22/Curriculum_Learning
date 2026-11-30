@@ -1,0 +1,21 @@
+{
+  "task_name": "RemoveLidAndExtractCube",
+  "skill_family": "multi_stage_interdependent",
+  "num_entities": 2,
+  "seed": 1,
+  "best_step": 37273600,
+  "best_success_rate": 0.0,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 314.66091775894165,
+  "D_auc": 1.0,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.0,
+  "S_max": 0.0,
+  "final_any_step_success": 0.0,
+  "final_kp_dist_m": 0.16667887568473816,
+  "final_eval_reward": 312.66973876953125
+}

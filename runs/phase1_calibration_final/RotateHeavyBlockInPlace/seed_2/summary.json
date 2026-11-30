@@ -1,0 +1,21 @@
+{
+  "task_name": "RotateHeavyBlockInPlace",
+  "skill_family": "toppling_reorientation",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 29818880,
+  "best_success_rate": 0.515625,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 279.29313707351685,
+  "D_auc": 0.8014832512019231,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.078125,
+  "S_max": 0.515625,
+  "final_any_step_success": 0.1875,
+  "final_kp_dist_m": 0.047153495252132416,
+  "final_eval_reward": 368.5273742675781
+}

@@ -1,0 +1,21 @@
+{
+  "task_name": "ToggleLever",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 20234240,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 20234240,
+  "n_evals": 20,
+  "total_elapsed_sec": 178.41654181480408,
+  "D_auc": 0.11731199999999997,
+  "T_50": 3194880,
+  "T_80": 4259840,
+  "S_final": 1.0,
+  "S_max": 1.0,
+  "final_any_step_success": 1.0,
+  "final_kp_dist_m": 0.012321146205067635,
+  "final_eval_reward": 417.80615234375
+}

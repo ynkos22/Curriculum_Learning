@@ -1,0 +1,21 @@
+{
+  "task_name": "OpenHingedDoor",
+  "skill_family": "articulated_mechanisms",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 14909440,
+  "best_success_rate": 1.0,
+  "status": "early_stopped",
+  "budget_steps": 40000000,
+  "actual_steps": 17039360,
+  "n_evals": 17,
+  "total_elapsed_sec": 96.72334241867065,
+  "D_auc": 0.26173900000000005,
+  "T_50": 11714560,
+  "T_80": 11714560,
+  "S_final": 0.984375,
+  "S_max": 1.0,
+  "final_any_step_success": 0.96875,
+  "final_kp_dist_m": 0.012399762868881226,
+  "final_eval_reward": 410.3350830078125
+}

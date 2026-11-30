@@ -1,0 +1,21 @@
+{
+  "task_name": "SortTwoCubes",
+  "skill_family": "multi_object_compositional",
+  "num_entities": 2,
+  "seed": 2,
+  "best_step": 40468480,
+  "best_success_rate": 0.015625,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 259.6002285480499,
+  "D_auc": 0.999934748798077,
+  "T_50": null,
+  "T_80": null,
+  "S_final": 0.005208333333333333,
+  "S_max": 0.015625,
+  "final_any_step_success": 0.0,
+  "final_kp_dist_m": 0.055086083710193634,
+  "final_eval_reward": 344.37396240234375
+}

@@ -1,0 +1,36 @@
+{
+  "condition": "uniform",
+  "tasks": [
+    "ToggleLever",
+    "LiftHingedLid",
+    "KnockDownBlock",
+    "RotateHeavyBlockInPlace",
+    "PickPlaceCube6DoF",
+    "LiftGateAndPushCube"
+  ],
+  "seed": 1,
+  "status": "completed",
+  "budget_steps": 120000000,
+  "actual_steps": 120015360,
+  "total_envs": 2304,
+  "n_evals": 25,
+  "total_elapsed_sec": 1650.5949454307556,
+  "best_step": 95016960,
+  "best_mean_success_rate": 0.5208333333333334,
+  "final_mean_success_rate": 0.4895833333333333,
+  "final_mean_eval_reward": 321.6476745605469,
+  "final_mean_kp_dist_m": 0.08642103336751461,
+  "final_per_task_success": {
+    "ToggleLever": 1.0,
+    "LiftHingedLid": 0.96875,
+    "KnockDownBlock": 0.875,
+    "RotateHeavyBlockInPlace": 0.0625,
+    "PickPlaceCube6DoF": 0.0,
+    "LiftGateAndPushCube": 0.03125
+  },
+  "saved_snapshots": [
+    40000000,
+    80000000,
+    120000000
+  ]
+}

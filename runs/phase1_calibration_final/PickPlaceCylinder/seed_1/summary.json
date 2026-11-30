@@ -1,0 +1,21 @@
+{
+  "task_name": "PickPlaceCylinder",
+  "skill_family": "prehensile_pick_place",
+  "num_entities": 1,
+  "seed": 1,
+  "best_step": 40468480,
+  "best_success_rate": 0.9375,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 246.04442048072815,
+  "D_auc": 0.8219147439903847,
+  "T_50": 31948800,
+  "T_80": 38338560,
+  "S_final": 0.859375,
+  "S_max": 0.9375,
+  "final_any_step_success": 0.9375,
+  "final_kp_dist_m": 0.1128772422671318,
+  "final_eval_reward": 417.6251220703125
+}

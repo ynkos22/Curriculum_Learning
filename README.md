@@ -32,10 +32,29 @@ Mean success on the 14 held-out tasks, 3 seeds:
 | Easy | 1.0% | 5.4% | 12.6% | 26.0% | 34.4% | +0.008 | 0.779 |
 | Curriculum | 2.9% | 7.0% | 16.6% | 24.8% | 31.9% | -0.002 | 0.933 |
 
+Figures and per-run metrics are in [runs/](runs/): Phase 1 figures in `runs/phase1_calibration_final/report/`, Phase 2 figures in `runs/phase2_report_3seed/`.
+
+## Pretrained weights
+
+Weights for all 393 runs are on Hugging Face: [ynkos/curriculum-learning-panda](https://huggingface.co/ynkos/curriculum-learning-panda). The folders match `runs/`, so you can evaluate or fine-tune without retraining.
+
+```python
+from huggingface_hub import hf_hub_download
+path = hf_hub_download("ynkos/curriculum-learning-panda", "phase2_pretrain/hard/seed_0/params.pkl")
+```
+
+Fine-tune from it on a task:
+
+```bash
+python -m curriculum_learning.train_baseline --task <Task> --restore_params_path <path>
+```
+
+See the Hugging Face page for the file layout and how to load a policy.
+
 ## Install
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt huggingface_hub
 ```
 
 ## Layout
@@ -53,7 +72,7 @@ curriculum_learning/
   tasks/                # The 50 tasks
 
 scripts/                # Sweep launchers (local and Modal), analysis, plots
-runs/                   # Results and report figures
+runs/                   # Per-run metrics, summary tables, report figures (weights on Hugging Face)
 docs/                   # Presentation (PDF)
 TASKS.md                # Task list
 ```

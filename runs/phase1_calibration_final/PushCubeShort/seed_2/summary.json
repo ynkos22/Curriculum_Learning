@@ -1,0 +1,21 @@
+{
+  "task_name": "PushCubeShort",
+  "skill_family": "non_prehensile_push",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 41533440,
+  "best_success_rate": 0.9375,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 237.03998112678528,
+  "D_auc": 0.9503107728365384,
+  "T_50": 38338560,
+  "T_80": null,
+  "S_final": 0.8072916666666666,
+  "S_max": 0.9375,
+  "final_any_step_success": 0.984375,
+  "final_kp_dist_m": 0.019703933969140053,
+  "final_eval_reward": 426.385498046875
+}

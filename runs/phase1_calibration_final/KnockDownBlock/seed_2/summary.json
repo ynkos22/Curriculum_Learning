@@ -1,0 +1,21 @@
+{
+  "task_name": "KnockDownBlock",
+  "skill_family": "toppling_reorientation",
+  "num_entities": 1,
+  "seed": 2,
+  "best_step": 28753920,
+  "best_success_rate": 1.0,
+  "status": "completed",
+  "budget_steps": 40000000,
+  "actual_steps": 41533440,
+  "n_evals": 40,
+  "total_elapsed_sec": 219.87212800979614,
+  "D_auc": 0.3772875072115385,
+  "T_50": 8519680,
+  "T_80": 14909440,
+  "S_final": 0.9166666666666666,
+  "S_max": 1.0,
+  "final_any_step_success": 0.984375,
+  "final_kp_dist_m": 0.027782268822193146,
+  "final_eval_reward": 428.466552734375
+}

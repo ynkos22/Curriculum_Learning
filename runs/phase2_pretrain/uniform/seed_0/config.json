@@ -1,0 +1,41 @@
+{
+  "condition": "uniform",
+  "tasks": [
+    "ToggleLever",
+    "LiftHingedLid",
+    "KnockDownBlock",
+    "RotateHeavyBlockInPlace",
+    "PickPlaceCube6DoF",
+    "LiftGateAndPushCube"
+  ],
+  "stages": [
+    {
+      "end_step": 120000000,
+      "weights": {
+        "ToggleLever": 0.16666666666666666,
+        "LiftHingedLid": 0.16666666666666666,
+        "KnockDownBlock": 0.16666666666666666,
+        "RotateHeavyBlockInPlace": 0.16666666666666666,
+        "PickPlaceCube6DoF": 0.16666666666666666,
+        "LiftGateAndPushCube": 0.16666666666666666
+      }
+    }
+  ],
+  "seed": 0,
+  "total_timesteps": 120000000,
+  "total_envs": 2304,
+  "episode_length": 500,
+  "unroll_length": 10,
+  "num_minibatches": 8,
+  "num_updates_per_batch": 6,
+  "learning_rate": 0.0004,
+  "entropy_cost": 0.005,
+  "discounting": 0.99,
+  "gae_lambda": 0.95,
+  "clipping_epsilon": 0.3,
+  "max_grad_norm": 1.0,
+  "num_evals": 24,
+  "eval_num_episodes": 32,
+  "sustained_steps": 5,
+  "impl": "auto"
+}
