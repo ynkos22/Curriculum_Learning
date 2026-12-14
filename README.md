@@ -6,6 +6,8 @@
 
 Slides: [docs/Pretraining Task Difficulty & Generalization in Robotic Manipulation.pdf](docs/Pretraining%20Task%20Difficulty%20%26%20Generalization%20in%20Robotic%20Manipulation.pdf)
 
+Presentation video: [docs/Final_presentation.mp4](docs/Final_presentation.mp4)
+
 ## Setup
 
 - Robot: 7-DoF Franka Panda in MuJoCo MJX (`mujoco_playground`)
@@ -73,6 +75,6 @@ curriculum_learning/
 
 scripts/                # Sweep launchers (local and Modal), analysis, plots
 runs/                   # Per-run metrics, summary tables, report figures (weights on Hugging Face)
-docs/                   # Presentation (PDF)
+docs/                   # Presentation slides (PDF) and video
 TASKS.md                # Task list
 ```
